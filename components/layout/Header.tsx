@@ -103,12 +103,15 @@ const informasiMenuData: InfoMenuColumn[] = [
 const navLinks: NavLink[] = [
   { label: 'Cari Dokter', href: '/find-doctor' },
   { label: 'Layanan Kesehatan', href: '/services', megaKey: 'layanan' },
-  { label: 'Second Opinion', href: '#' },
-  { label: 'Pusat Layanan Unggulan', href: '#' },
+  { label: 'AI Symptom Checker', href: '/symptom-checker' },
+  { label: 'E-Pharmacy', href: '/pharmacy' },
   { label: 'Spesialis', href: '/specialties' },
   { label: 'Fasilitas', href: '/facilities' },
   { label: 'Informasi', href: '#', megaKey: 'informasi' },
 ]
+
+const WHATSAPP_URL =
+  'https://wa.me/6281324825060?text=Halo%20ThafhanHospital,%20saya%20ingin%20berkonsultasi'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function Header() {
@@ -124,7 +127,7 @@ export default function Header() {
           {/* Left: Segment anchors */}
           <nav className="hidden md:flex items-center space-x-6">
             {['Pasien & Pengunjung', 'Perusahaan', 'Healthpedia'].map((item) => (
-              
+              <a
                 key={item}
                 href="#"
                 className="text-xs font-light text-white/90 hover:text-white transition-colors"
@@ -136,8 +139,8 @@ export default function Header() {
 
           {/* Right: Utility icons */}
           <div className="flex items-center space-x-4 ml-auto">
-            
-              href="https://wa.me/6281324825060"
+            <a
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1.5 text-xs text-white/90 hover:text-white transition-colors"
@@ -193,7 +196,7 @@ export default function Header() {
                     onMouseEnter={() => setActiveMega(link.megaKey as MegaKey)}
                     onMouseLeave={() => setActiveMega(null)}
                   >
-                    <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-900 rounded-lg hover:bg-slate-50 transition-all">
+                    <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-900 rounded-lg hover:bg-slate-50 transition-all whitespace-nowrap">
                       {link.label}
                       <ChevronDown
                         size={14}
@@ -207,7 +210,7 @@ export default function Header() {
                   <Link
                     key={link.label}
                     href={link.href}
-                    className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-900 rounded-lg hover:bg-slate-50 transition-all"
+                    className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-900 rounded-lg hover:bg-slate-50 transition-all whitespace-nowrap"
                   >
                     {link.label}
                   </Link>
@@ -222,7 +225,7 @@ export default function Header() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari di ThafhanHospital..."
-                className="rounded-full bg-slate-100 border border-slate-200 px-5 py-1.5 pr-10 text-sm w-64 text-slate-700 font-normal focus:border-emerald-400 transition-colors"
+                className="rounded-full bg-slate-100 border border-slate-200 px-5 py-1.5 pr-10 text-sm w-56 text-slate-700 font-normal focus:border-emerald-400 transition-colors"
               />
               <Search
                 size={15}
@@ -257,7 +260,7 @@ export default function Header() {
                 </h3>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1">
                   {[...megaMenuData[0].links, ...megaMenuData[1].links].map((link) => (
-                    
+                    <a
                       key={link}
                       href="/services"
                       className="flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-900 hover:pl-1 font-medium transition-all duration-200 group"
@@ -278,7 +281,7 @@ export default function Header() {
                   Diagnostik
                 </h3>
                 {['Cek Laboratorium', 'Cek Radiologi'].map((link) => (
-                  
+                  <a
                     key={link}
                     href="/services"
                     className="flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-900 hover:pl-1 font-medium transition-all duration-200 group"
@@ -291,7 +294,7 @@ export default function Header() {
                 <h3 className="text-xs font-black uppercase tracking-widest text-blue-900 mt-6 mb-4 pb-2 border-b border-slate-100">
                   Thafhan Homecare
                 </h3>
-                
+                <a
                   href="/services"
                   className="flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-900 hover:pl-1 font-medium transition-all duration-200 group"
                 >
@@ -311,7 +314,7 @@ export default function Header() {
                   { label: 'Terapi Radiasi', href: '#' },
                   { label: 'Telekonsultasi Digital', href: '#' },
                 ].map((item) => (
-                  
+                  <a
                     key={item.label}
                     href={item.href}
                     className="flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-900 hover:pl-1 font-medium transition-all duration-200 group"
@@ -362,7 +365,7 @@ export default function Header() {
 
         {/* Mobile Menu */}
         {mobileOpen && (
-          <div className="lg:hidden bg-white border-t border-slate-100 py-4 px-4 animate-fadeIn">
+          <div className="lg:hidden bg-white border-t border-slate-100 py-4 px-4 animate-fadeIn max-h-[70vh] overflow-y-auto">
             <div className="flex flex-col space-y-1">
               {navLinks.map((link) => (
                 <Link

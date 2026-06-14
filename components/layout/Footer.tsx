@@ -102,7 +102,7 @@ export default function Footer() {
                 <ul className="space-y-2.5">
                   {col.links.map((link) => (
                     <li key={link}>
-                      
+                      <a
                         href="#"
                         className="text-sm text-blue-200 hover:text-white transition-colors flex items-center gap-1 group"
                       >
@@ -125,7 +125,7 @@ export default function Footer() {
               </h4>
               <div className="flex flex-col space-y-3">
                 {/* WhatsApp */}
-                
+                <a
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noreferrer"
@@ -137,7 +137,7 @@ export default function Footer() {
                   WhatsApp
                 </a>
                 {/* Instagram */}
-                
+                <a
                   href="https://www.instagram.com/naufalthfn/"
                   target="_blank"
                   rel="noreferrer"
@@ -149,7 +149,7 @@ export default function Footer() {
                   Instagram
                 </a>
                 {/* Facebook */}
-                
+                <a
                   href="#"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
                 >
@@ -159,7 +159,7 @@ export default function Footer() {
                   Facebook
                 </a>
                 {/* YouTube */}
-                
+                <a
                   href="#"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
                 >
@@ -187,7 +187,7 @@ export default function Footer() {
 
       {/* ─── Floating Chat Button ──────────────────────────────────────── */}
       <div className="fixed bottom-6 right-6 z-50">
-        
+        <a
           href={WHATSAPP_URL}
           target="_blank"
           rel="noreferrer"
