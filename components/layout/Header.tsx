@@ -21,6 +21,24 @@ interface MegaMenuColumn {
   links: string[]
 }
 
+interface InfoMenuLink {
+  label: string
+  href: string
+}
+
+interface InfoMenuColumn {
+  title: string
+  links: InfoMenuLink[]
+}
+
+type MegaKey = 'layanan' | 'informasi' | null
+
+interface NavLink {
+  label: string
+  href: string
+  megaKey?: 'layanan' | 'informasi'
+}
+
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const megaMenuData: MegaMenuColumn[] = [
   {
@@ -57,18 +75,44 @@ const megaMenuData: MegaMenuColumn[] = [
   },
 ]
 
-const navLinks = [
+const informasiMenuData: InfoMenuColumn[] = [
+  {
+    title: 'Pusat Pasien',
+    links: [
+      { label: 'Rumah Sakit Kami', href: '/hospitals' },
+      { label: 'Hubungi Kami', href: '/contact' },
+    ],
+  },
+  {
+    title: 'Tentang ThafhanHospital',
+    links: [
+      { label: 'Overview & Profil', href: '/about' },
+      { label: 'Karir / Lowongan Kerja', href: '/careers' },
+    ],
+  },
+  {
+    title: 'Media & Komunitas',
+    links: [
+      { label: 'Artikel Kesehatan Terkini', href: '/articles' },
+      { label: 'FAQ & Pusat Bantuan', href: '/faq' },
+      { label: 'Kata Pasien', href: '/patients-stories' },
+    ],
+  },
+]
+
+const navLinks: NavLink[] = [
   { label: 'Cari Dokter', href: '/find-doctor' },
-  { label: 'Layanan Kesehatan', href: '/services', hasMega: true },
+  { label: 'Layanan Kesehatan', href: '/services', megaKey: 'layanan' },
   { label: 'Second Opinion', href: '#' },
   { label: 'Pusat Layanan Unggulan', href: '#' },
   { label: 'Spesialis', href: '/specialties' },
-  { label: 'Informasi', href: '#' },
+  { label: 'Fasilitas', href: '/facilities' },
+  { label: 'Informasi', href: '#', megaKey: 'informasi' },
 ]
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function Header() {
-  const [megaOpen, setMegaOpen] = useState(false)
+  const [activeMega, setActiveMega] = useState<MegaKey>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -93,7 +137,7 @@ export default function Header() {
           {/* Right: Utility icons */}
           <div className="flex items-center space-x-4 ml-auto">
             
-              href="https://wa.me/6215009011"
+              href="https://wa.me/6281324825060"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1.5 text-xs text-white/90 hover:text-white transition-colors"
@@ -125,7 +169,7 @@ export default function Header() {
       </div>
 
       {/* ─── Main Navigation Toolbar ───────────────────────────────────── */}
-      <div className="sticky top-0 z-50 bg-white shadow-md border-b border-slate-100">
+      <div className="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-md border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 lg:px-8">
           <div className="flex items-center justify-between h-16">
 
@@ -142,18 +186,20 @@ export default function Header() {
             {/* Center Nav Links */}
             <nav className="hidden lg:flex items-center space-x-1">
               {navLinks.map((link) =>
-                link.hasMega ? (
+                link.megaKey ? (
                   <div
                     key={link.label}
                     className="relative"
-                    onMouseEnter={() => setMegaOpen(true)}
-                    onMouseLeave={() => setMegaOpen(false)}
+                    onMouseEnter={() => setActiveMega(link.megaKey as MegaKey)}
+                    onMouseLeave={() => setActiveMega(null)}
                   >
                     <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-900 rounded-lg hover:bg-slate-50 transition-all">
                       {link.label}
                       <ChevronDown
                         size={14}
-                        className={`transition-transform duration-200 ${megaOpen ? 'rotate-180' : ''}`}
+                        className={`transition-transform duration-200 ${
+                          activeMega === link.megaKey ? 'rotate-180' : ''
+                        }`}
                       />
                     </button>
                   </div>
@@ -195,12 +241,12 @@ export default function Header() {
           </div>
         </div>
 
-        {/* ─── Mega Menu Dropdown ──────────────────────────────────────── */}
-        {megaOpen && (
+        {/* ─── Mega Menu: Layanan Kesehatan ──────────────────────────────── */}
+        {activeMega === 'layanan' && (
           <div
             className="absolute w-full left-0 bg-white border-t border-slate-100 shadow-2xl rounded-b-3xl z-50 animate-fadeIn"
-            onMouseEnter={() => setMegaOpen(true)}
-            onMouseLeave={() => setMegaOpen(false)}
+            onMouseEnter={() => setActiveMega('layanan')}
+            onMouseLeave={() => setActiveMega(null)}
           >
             <div className="max-w-7xl mx-auto px-8 py-10 grid grid-cols-4 gap-8">
 
@@ -276,6 +322,40 @@ export default function Header() {
                 ))}
               </div>
 
+            </div>
+          </div>
+        )}
+
+        {/* ─── Mega Menu: Informasi ───────────────────────────────────────── */}
+        {activeMega === 'informasi' && (
+          <div
+            className="absolute w-full left-0 bg-white border-t border-slate-100 shadow-2xl rounded-b-3xl z-50 animate-fadeIn"
+            onMouseEnter={() => setActiveMega('informasi')}
+            onMouseLeave={() => setActiveMega(null)}
+          >
+            <div className="max-w-7xl mx-auto px-8 py-10 grid grid-cols-3 gap-8">
+              {informasiMenuData.map((col) => (
+                <div key={col.title}>
+                  <h3 className="text-xs font-black uppercase tracking-widest text-blue-900 mb-5 pb-2 border-b border-slate-100">
+                    {col.title}
+                  </h3>
+                  <div className="flex flex-col">
+                    {col.links.map((link) => (
+                      <Link
+                        key={link.label}
+                        href={link.href}
+                        className="flex items-center gap-1 py-1.5 text-sm text-slate-500 hover:text-blue-900 hover:pl-1 font-medium transition-all duration-200 group"
+                      >
+                        <ChevronRight
+                          size={12}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-500"
+                        />
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
