@@ -37,11 +37,14 @@ const footerColumns: FooterColumn[] = [
 ]
 
 const partnerLogos = [
-  'Gamma Knife Center Indonesia',
-  'Lippo Group',
-  'Mochtar Riady Institute',
-  'UPH Pelita Harapan',
+  'Thafhan Medical Research Center',
+  'Thafhan Education Group',
+  'Thafhan Wellness Foundation',
+  'Thafhan Global Partners',
 ]
+
+const WHATSAPP_URL =
+  'https://wa.me/6281324825060?text=Halo%20ThafhanHospital,%20saya%20ingin%20berkonsultasi'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function Footer() {
@@ -99,7 +102,7 @@ export default function Footer() {
                 <ul className="space-y-2.5">
                   {col.links.map((link) => (
                     <li key={link}>
-                      <a
+                      
                         href="#"
                         className="text-sm text-blue-200 hover:text-white transition-colors flex items-center gap-1 group"
                       >
@@ -118,12 +121,12 @@ export default function Footer() {
             {/* Social Column */}
             <div>
               <h4 className="text-xs font-black uppercase tracking-widest text-white mb-5">
-                Ayo Terhubung
+                Ayo Terhubung dengan Kami
               </h4>
               <div className="flex flex-col space-y-3">
                 {/* WhatsApp */}
-                <a
-                  href="https://wa.me/6215009011"
+                
+                  href={WHATSAPP_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
@@ -134,8 +137,10 @@ export default function Footer() {
                   WhatsApp
                 </a>
                 {/* Instagram */}
-                <a
-                  href="#"
+                
+                  href="https://www.instagram.com/naufalthfn/"
+                  target="_blank"
+                  rel="noreferrer"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
                 >
                   <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -144,7 +149,7 @@ export default function Footer() {
                   Instagram
                 </a>
                 {/* Facebook */}
-                <a
+                
                   href="#"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
                 >
@@ -154,7 +159,7 @@ export default function Footer() {
                   Facebook
                 </a>
                 {/* YouTube */}
-                <a
+                
                   href="#"
                   className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
                 >
@@ -182,12 +187,17 @@ export default function Footer() {
 
       {/* ─── Floating Chat Button ──────────────────────────────────────── */}
       <div className="fixed bottom-6 right-6 z-50">
-        <button className="bg-blue-950 text-white rounded-xl shadow-2xl border border-blue-800 flex items-center px-4 py-3 gap-2 cursor-pointer transition-transform hover:scale-105 hover:bg-blue-900">
+        
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="bg-blue-950 text-white rounded-xl shadow-2xl border border-blue-800 flex items-center px-4 py-3 gap-2 cursor-pointer transition-transform hover:scale-105 hover:bg-blue-900"
+        >
           <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
             <MessageCircle size={13} className="text-white" strokeWidth={2.5} />
           </div>
           <span className="text-sm font-semibold">Let&apos;s Chat!</span>
-        </button>
+        </a>
       </div>
     </>
   )
