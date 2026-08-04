@@ -9,8 +9,6 @@ import {
   Calendar,
   ChevronRight,
   Activity,
-  Stethoscope,
-  Filter,
   Grid,
   List,
 } from 'lucide-react'
@@ -87,70 +85,43 @@ export default function FindDoctorPage() {
       </div>
 
       {/* ─── Filter Banner ───────────────────────────────────────────────── */}
-      <section className="mx-4 my-6 rounded-3xl overflow-hidden shadow-md">
-        <div className="bg-sky-500 text-white p-8 md:p-12 relative">
+      <section className="max-w-7xl mx-auto px-4 lg:px-8 my-6">
+        <div className="rounded-3xl overflow-hidden shadow-md bg-sky-500 text-white p-6 md:p-8 relative">
           {/* Decorative circles */}
-          <div className="absolute top-0 right-0 w-72 h-72 bg-sky-400/40 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none" />
-          <div className="absolute bottom-0 left-1/2 w-48 h-48 bg-sky-600/20 rounded-full translate-y-1/2 pointer-events-none" />
+          <div className="absolute top-0 right-0 w-56 h-56 bg-sky-400/40 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none" />
+          <div className="absolute bottom-0 left-1/3 w-40 h-40 bg-sky-600/20 rounded-full translate-y-1/2 pointer-events-none" />
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-
-            {/* Left: Illustration */}
-            <div className="hidden lg:flex items-center justify-center">
-              <div className="relative">
-                {/* Stylized flat illustration as CSS art */}
-                <div className="w-48 h-48 bg-sky-400/40 rounded-full flex items-center justify-center">
-                  <div className="relative">
-                    {/* Doctor figure */}
-                    <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg">
-                      <Stethoscope size={36} className="text-sky-500" strokeWidth={1.5} />
-                    </div>
-                    {/* Mother & child indicators */}
-                    <div className="absolute -bottom-4 -right-4 w-10 h-10 bg-pink-100 rounded-full border-2 border-white flex items-center justify-center text-lg">
-                      👶
-                    </div>
-                    <div className="absolute -top-4 -left-4 w-10 h-10 bg-green-100 rounded-full border-2 border-white flex items-center justify-center text-lg">
-                      👩
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white rounded-xl px-3 py-1.5 shadow-md">
-                  <p className="text-xs font-bold text-sky-700">Pediatric Care</p>
-                </div>
-              </div>
+          <div className="relative z-10">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+              <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-snug">
+                FIND A DOCTOR AT THAFHAN HOSPITAL
+              </h2>
+              <p className="text-sky-100 text-xs md:text-right">*Jadwal bisa berubah sewaktu-waktu</p>
             </div>
 
-            {/* Right: Filter Controls */}
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tight mb-6 leading-snug">
-                FIND A DOCTOR AT<br />THAFHAN HOSPITAL
-              </h2>
+            {/* Same 2-column rhythm as doctor cards below */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
+              <select
+                value={selectedHospital}
+                onChange={(e) => setSelectedHospital(e.target.value)}
+                className="w-full bg-white/90 text-slate-800 text-sm font-medium rounded-xl px-4 py-3 border border-white/50 focus:border-teal-400 cursor-pointer appearance-none"
+              >
+                {hospitals.map((h) => (
+                  <option key={h} value={h}>{h}</option>
+                ))}
+              </select>
 
-              {/* Top row: Hospital & Specialty */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                <select
-                  value={selectedHospital}
-                  onChange={(e) => setSelectedHospital(e.target.value)}
-                  className="bg-white/90 text-slate-800 text-sm font-medium rounded-xl px-4 py-3 border border-white/50 focus:border-teal-400 cursor-pointer appearance-none"
-                >
-                  {hospitals.map((h) => (
-                    <option key={h} value={h}>{h}</option>
-                  ))}
-                </select>
+              <select
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+                className="w-full bg-white/90 text-slate-800 text-sm font-medium rounded-xl px-4 py-3 border border-white/50 focus:border-teal-400 cursor-pointer appearance-none"
+              >
+                {specialties.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
 
-                <select
-                  value={selectedSpecialty}
-                  onChange={(e) => setSelectedSpecialty(e.target.value)}
-                  className="bg-white/90 text-slate-800 text-sm font-medium rounded-xl px-4 py-3 border border-white/50 focus:border-teal-400 cursor-pointer appearance-none"
-                >
-                  {specialties.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Bottom row: Doctor name search */}
-              <div className="relative mb-5">
+              <div className="relative">
                 <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -161,13 +132,12 @@ export default function FindDoctorPage() {
                 />
               </div>
 
-              {/* FIND NOW Button */}
-              <div className="text-center">
-                <button className="bg-teal-400 hover:bg-teal-500 text-white font-black uppercase tracking-wider text-sm px-12 py-4 rounded-full shadow-md transition-all hover:shadow-lg hover:scale-105">
-                  FIND NOW
-                </button>
-                <p className="text-sky-100 text-xs mt-3">*Jadwal bisa berubah sewaktu-waktu</p>
-              </div>
+              <button
+                type="button"
+                className="w-full bg-teal-400 hover:bg-teal-500 text-white font-black uppercase tracking-wider text-sm px-6 py-3 rounded-full shadow-md transition-all hover:shadow-lg"
+              >
+                FIND NOW
+              </button>
             </div>
           </div>
         </div>
