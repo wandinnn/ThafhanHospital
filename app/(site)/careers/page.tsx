@@ -6,13 +6,13 @@ const OPENINGS = [
   {
     title: 'Perawat IGD',
     type: 'Full-time',
-    location: 'Jakarta Selatan',
+    location: 'Jakarta',
     icon: <HeartPulse size={18} />,
   },
   {
     title: 'Dokter Umum Jaga',
     type: 'Full-time',
-    location: 'Tangerang',
+    location: 'Cikarang',
     icon: <Stethoscope size={18} />,
   },
   {

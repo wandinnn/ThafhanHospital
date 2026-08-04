@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   Search,
   MapPin,
@@ -12,35 +13,62 @@ import {
   Grid,
   List,
 } from 'lucide-react'
-import { doctorsData } from '@/data/doctors'
+import { doctorsData, SPECIALTIES } from '@/data/doctors'
 import { HOSPITAL_BRANCHES } from '@/lib/constants'
+import { buildAppointmentHref } from '@/lib/booking'
 import type { Doctor } from '@/types'
 
 type PageTab = 'find-doctor' | 'book-appointment'
 
 const hospitals = ['Semua Rumah Sakit', ...HOSPITAL_BRANCHES]
 
-const specialties = [
-  'Semua Spesialisasi',
-  'Kandungan dan Kebidanan',
-  'Ortopedi',
-  'Kardiologi',
-  'Penyakit Dalam',
-  'Neurologi',
-  'Ilmu Kesehatan Anak',
-  'Onkologi',
-]
+const specialties = ['Semua Spesialisasi', ...SPECIALTIES]
 
-// ─── Main Component ────────────────────────────────────────────────────────
 export default function FindDoctorPage() {
   const [activeTab, setActiveTab] = useState<PageTab>('find-doctor')
   const [selectedHospital, setSelectedHospital] = useState('Semua Rumah Sakit')
   const [selectedSpecialty, setSelectedSpecialty] = useState('Semua Spesialisasi')
   const [selectedDoctor, setSelectedDoctor] = useState('')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [doctors, setDoctors] = useState<Doctor[]>(doctorsData)
+  const resultsRef = useRef<HTMLElement>(null)
 
-  // Filter logic
-  const filteredDoctors = doctorsData.filter((doc) => {
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const q = params.get('q')
+    if (q) setSelectedDoctor(q)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const params = new URLSearchParams()
+        if (selectedSpecialty !== 'Semua Spesialisasi') {
+          params.set('specialty', selectedSpecialty)
+        }
+        if (selectedHospital !== 'Semua Rumah Sakit') {
+          params.set('branch', selectedHospital)
+        }
+        if (selectedDoctor.trim()) params.set('q', selectedDoctor.trim())
+
+        const res = await fetch(`/api/doctors?${params.toString()}`)
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && Array.isArray(data.doctors)) {
+          setDoctors(data.doctors)
+        }
+      } catch {
+        if (!cancelled) setDoctors(doctorsData)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedHospital, selectedSpecialty, selectedDoctor])
+
+  const filteredDoctors = doctors.filter((doc) => {
     const matchHospital =
       selectedHospital === 'Semua Rumah Sakit' || doc.hospital === selectedHospital
     const matchSpecialty =
@@ -52,14 +80,17 @@ export default function FindDoctorPage() {
     return matchHospital && matchSpecialty && matchName
   })
 
+  const handleFindNow = () => {
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
-
-      {/* ─── Page Tab Navigation ─────────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 lg:px-8">
           <div className="flex items-center justify-center gap-12 py-4">
             <button
+              type="button"
               onClick={() => setActiveTab('find-doctor')}
               className={`text-sm font-semibold pb-3 border-b-2 transition-all ${
                 activeTab === 'find-doctor'
@@ -84,10 +115,8 @@ export default function FindDoctorPage() {
         </div>
       </div>
 
-      {/* ─── Filter Banner ───────────────────────────────────────────────── */}
       <section className="max-w-7xl mx-auto px-4 lg:px-8 my-6">
         <div className="rounded-3xl overflow-hidden shadow-md bg-sky-500 text-white p-6 md:p-8 relative">
-          {/* Decorative circles */}
           <div className="absolute top-0 right-0 w-56 h-56 bg-sky-400/40 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none" />
           <div className="absolute bottom-0 left-1/3 w-40 h-40 bg-sky-600/20 rounded-full translate-y-1/2 pointer-events-none" />
 
@@ -99,7 +128,6 @@ export default function FindDoctorPage() {
               <p className="text-sky-100 text-xs md:text-right">*Jadwal bisa berubah sewaktu-waktu</p>
             </div>
 
-            {/* Same 2-column rhythm as doctor cards below */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
               <select
                 value={selectedHospital}
@@ -134,6 +162,7 @@ export default function FindDoctorPage() {
 
               <button
                 type="button"
+                onClick={handleFindNow}
                 className="w-full bg-teal-400 hover:bg-teal-500 text-white font-black uppercase tracking-wider text-sm px-6 py-3 rounded-full shadow-md transition-all hover:shadow-lg"
               >
                 FIND NOW
@@ -143,9 +172,7 @@ export default function FindDoctorPage() {
         </div>
       </section>
 
-      {/* ─── Results Section ─────────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 lg:px-8 py-8">
-        {/* Results header */}
+      <section ref={resultsRef} className="max-w-7xl mx-auto px-4 lg:px-8 py-8 scroll-mt-24">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="text-lg font-black text-slate-900">
@@ -157,15 +184,16 @@ export default function FindDoctorPage() {
             </p>
           </div>
 
-          {/* View toggle */}
           <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1">
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-blue-900 text-white' : 'text-slate-400 hover:text-slate-700'}`}
             >
               <Grid size={15} />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('list')}
               className={`p-1.5 rounded-lg transition-all ${viewMode === 'list' ? 'bg-blue-900 text-white' : 'text-slate-400 hover:text-slate-700'}`}
             >
@@ -174,7 +202,6 @@ export default function FindDoctorPage() {
           </div>
         </div>
 
-        {/* Doctor Cards Grid */}
         {filteredDoctors.length > 0 ? (
           <div className={`grid gap-5 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
             {filteredDoctors.map((doctor) => (
@@ -186,32 +213,53 @@ export default function FindDoctorPage() {
             <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Search size={24} className="text-slate-400" />
             </div>
-            <h4 className="text-lg font-bold text-slate-700 mb-2">Tidak ada hasil ditemukan</h4>
-            <p className="text-sm text-slate-400">Coba ubah filter pencarian Anda</p>
+            <h4 className="text-lg font-bold text-slate-700 mb-2">
+              {selectedSpecialty !== 'Semua Spesialisasi'
+                ? 'Dokter untuk spesialisasi ini belum tersedia'
+                : 'Tidak ada hasil ditemukan'}
+            </h4>
+            <p className="text-sm text-slate-400 max-w-sm mx-auto mb-5">
+              {selectedSpecialty !== 'Semua Spesialisasi'
+                ? 'Data dokter akan ditambahkan kemudian. Sementara ini Anda bisa memilih Dokter Umum.'
+                : 'Coba ubah filter pencarian Anda'}
+            </p>
+            {selectedSpecialty !== 'Semua Spesialisasi' && (
+              <button
+                type="button"
+                onClick={() => setSelectedSpecialty('Dokter Umum')}
+                className="inline-flex items-center gap-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors"
+              >
+                Lihat Dokter Umum
+              </button>
+            )}
           </div>
         )}
       </section>
-
     </div>
   )
 }
 
-// ─── Doctor Card Sub-Component ────────────────────────────────────────────────
 function DoctorCard({ doctor }: { doctor: Doctor }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden hover:shadow-hero transition-all duration-300">
       <div className="p-6 flex gap-5">
-
-        {/* Avatar */}
         <div className="flex-shrink-0">
-          <div className={`w-20 h-20 bg-gradient-to-br ${doctor.avatarColor} rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-md relative`}>
-            {doctor.initials}
-            {/* Available indicator */}
-            <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${doctor.available ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+          <div className={`w-20 h-20 bg-gradient-to-br ${doctor.avatarColor} rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-md relative overflow-hidden`}>
+            {doctor.photo ? (
+              <Image
+                src={doctor.photo}
+                alt={doctor.name}
+                width={80}
+                height={80}
+                className="object-cover w-full h-full"
+              />
+            ) : (
+              doctor.initials
+            )}
+            <div className={`absolute -bottom-1 -right-1 z-10 w-4 h-4 rounded-full border-2 border-white ${doctor.available ? 'bg-emerald-500' : 'bg-slate-300'}`} />
           </div>
         </div>
 
-        {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -220,7 +268,6 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
               </h3>
               <p className="text-sm text-blue-700 font-semibold">{doctor.credentials}</p>
             </div>
-            {/* Rating */}
             <div className="flex items-center gap-1 flex-shrink-0">
               <Star size={13} className="text-amber-400 fill-amber-400" />
               <span className="text-sm font-bold text-slate-700">{doctor.rating}</span>
@@ -228,9 +275,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
             </div>
           </div>
 
-          {/* Meta Table */}
           <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">
-            {/* Hospital */}
             <div className="flex items-start gap-3">
               <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Hospital</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
@@ -240,7 +285,6 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
               </div>
             </div>
 
-            {/* Specialty */}
             <div className="flex items-start gap-3">
               <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Specialties</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
@@ -250,14 +294,12 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
               </div>
             </div>
 
-            {/* Experience */}
             <div className="flex items-start gap-3">
               <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Pengalaman</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
               <span className="text-xs text-slate-700 font-medium">{doctor.experience}</span>
             </div>
 
-            {/* Schedule */}
             <div className="flex items-start gap-3">
               <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Jadwal</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
@@ -273,19 +315,21 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
         </div>
       </div>
 
-      {/* Card Footer Actions */}
       <div className="px-6 pb-5 flex gap-3">
         <Link
-          href="/appointments/new"
+          href={buildAppointmentHref(doctor)}
           className="flex-1 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black uppercase tracking-wider py-2.5 rounded-full text-center transition-all flex items-center justify-center gap-1.5"
         >
           <Calendar size={13} />
           BOOK NOW
         </Link>
-        <button className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider py-2.5 rounded-full transition-all flex items-center justify-center gap-1.5">
+        <Link
+          href={`/find-doctor/${doctor.id}`}
+          className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider py-2.5 rounded-full transition-all flex items-center justify-center gap-1.5"
+        >
           <ChevronRight size={13} />
           PROFILE &amp; SCHEDULE
-        </button>
+        </Link>
       </div>
     </div>
   )

@@ -4,11 +4,11 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'ThafhanHospital International | Layanan Kesehatan Premium',
   description:
-    'ThafhanHospital International — Rumah sakit bertaraf internasional dengan 41+ cabang di seluruh Indonesia. Cari dokter, buat janji, dan akses layanan kesehatan terbaik.',
+    'ThafhanHospital International — Rumah sakit dengan cabang di Jakarta, Cikarang, dan Bandung. Cari dokter, buat janji, dan akses layanan kesehatan terbaik.',
   keywords: 'rumah sakit, dokter, medical check up, ThafhanHospital, healthcare Indonesia',
   openGraph: {
     title: 'ThafhanHospital International',
-    description: 'Layanan Kesehatan Premium di Seluruh Indonesia',
+    description: 'Layanan Kesehatan Premium di Jakarta, Cikarang, dan Bandung',
     type: 'website',
   },
 }

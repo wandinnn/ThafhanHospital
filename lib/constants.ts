@@ -2,7 +2,7 @@ export const BRAND = {
   name: 'ThafhanHospital',
   legalName: 'PT Thafhan Hospital International Tbk',
   hotline: '1-500-911',
-  tagline: 'Layanan Kesehatan Premium di Seluruh Indonesia',
+  tagline: 'Layanan Kesehatan Premium di Jakarta, Cikarang, dan Bandung',
 } as const
 
 export const WHATSAPP_URL =
@@ -15,11 +15,7 @@ export const SOCIAL = {
 } as const
 
 export const HOSPITAL_BRANCHES = [
-  'Thafhan Hospital Jakarta Selatan',
-  'Thafhan Hospital Jakarta Utara',
-  'Thafhan Hospital Tangerang',
-  'Thafhan Hospital Bekasi',
-  'Thafhan Hospital Bandung',
-  'Thafhan Hospital Surabaya',
-  'Thafhan Hospital Medan',
+  'ThafhanHospital Jakarta',
+  'ThafhanHospital Cikarang',
+  'ThafhanHospital Bandung',
 ] as const

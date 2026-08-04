@@ -324,7 +324,7 @@ export default function GiftCardPage() {
               </h1>
               <p className="text-slate-400 text-sm leading-relaxed mb-8 max-w-md">
                 Berikan hadiah kesehatan terbaik untuk orang-orang yang Anda cintai.
-                Voucher berlaku di seluruh 41+ cabang ThafhanHospital se-Indonesia.
+                Voucher berlaku di cabang ThafhanHospital Jakarta, Cikarang, dan Bandung.
               </p>
 
               {/* Search */}
@@ -367,7 +367,7 @@ export default function GiftCardPage() {
                   Berlaku 1 Tahun ✓
                 </div>
                 <div className="absolute -bottom-2 -left-4 bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-full shadow-lg">
-                  41+ Cabang ✓
+                  3 Cabang ✓
                 </div>
               </div>
             </div>
@@ -382,7 +382,7 @@ export default function GiftCardPage() {
             {[
               { label: 'Jenis Voucher', value: '6+' },
               { label: 'Nominal Tersedia', value: '8 Pilihan' },
-              { label: 'Berlaku di Cabang', value: '41+' },
+              { label: 'Berlaku di Cabang', value: '3' },
               { label: 'Masa Berlaku', value: '1 Tahun' },
             ].map((stat) => (
               <div key={stat.label} className="text-center">

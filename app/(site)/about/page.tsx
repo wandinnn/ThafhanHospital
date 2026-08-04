@@ -15,8 +15,8 @@ export default function AboutPage() {
         {[
           {
             icon: <Building2 size={22} />,
-            title: '41+ Cabang',
-            desc: 'Jangkauan nasional dengan standar pelayanan yang konsisten.',
+            title: '3 Cabang',
+            desc: 'Jakarta, Cikarang, dan Bandung dengan standar pelayanan yang konsisten.',
           },
           {
             icon: <Users size={22} />,

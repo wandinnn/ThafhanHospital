@@ -71,7 +71,7 @@ const quickActions: QuickAction[] = [
 ]
 
 const stats: Stat[] = [
-  { number: '41+', label: 'Rumah Sakit di Seluruh Indonesia' },
+  { number: '3', label: 'Cabang: Jakarta, Cikarang, Bandung' },
   { number: '12.5K+', label: 'Tenaga Medis Profesional' },
   { number: '400+', label: 'Mitra Asuransi Kesehatan' },
   { number: '10M+', label: 'Pasien Dilayani & Terpelihara' },
@@ -171,7 +171,7 @@ export default function HomePage() {
           <div>
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white/90 text-xs font-semibold px-4 py-1.5 rounded-full mb-6 border border-white/20">
               <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-              Tersedia 24/7 — 41+ Cabang Seluruh Indonesia
+              Tersedia 24/7 — Jakarta, Cikarang & Bandung
             </div>
             <h1 className="text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight max-w-2xl">
               Selamat Datang di <span className="text-teal-400">ThafhanHospital,</span>{' '}
@@ -371,8 +371,8 @@ export default function HomePage() {
                 <Activity size={16} className="text-white" />
               </div>
               <div>
-                <p className="text-white text-xs font-bold">Prof. Dr. dr. Endang Susalit, SpPD-KGH</p>
-                <p className="text-blue-200 text-xs">Spesialis Penyakit Dalam — Konsultan Ginjal & Hipertensi</p>
+                <p className="text-white text-xs font-bold">Tim medis ThafhanHospital</p>
+                <p className="text-blue-200 text-xs">Pendampingan klinis pasien transplantasi ginjal</p>
               </div>
             </div>
             <div className="flex items-center gap-6">

@@ -87,6 +87,8 @@ export default function ServicesPage() {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [checkoutDone, setCheckoutDone] = useState(false)
 
   const removeToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -97,10 +99,30 @@ export default function ServicesPage() {
       if (prev.find((c) => c.id === pkg.id)) return prev
       return [...prev, { id: pkg.id, name: pkg.name, price: pkg.price }]
     })
+    setCartOpen(true)
+    setCheckoutDone(false)
     const toastId = Date.now()
     setToasts((prev) => [...prev, { id: toastId, message: `${pkg.name.substring(0, 30)}... ditambahkan` }])
     setTimeout(() => removeToast(toastId), 3500)
   }, [removeToast])
+
+  const removeFromCart = (id: number) => {
+    setCartItems((prev) => prev.filter((c) => c.id !== id))
+  }
+
+  const cartTotal = cartItems.reduce((sum, item) => sum + item.price, 0)
+  const formatIdr = (n: number) =>
+    new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n)
+
+  const submitCheckout = () => {
+    setCheckoutDone(true)
+    const toastId = Date.now()
+    setToasts((prev) => [
+      ...prev,
+      { id: toastId, message: 'Permintaan tercatat (mock). Pembayaran penuh menyusul setelah backend.' },
+    ])
+    setTimeout(() => removeToast(toastId), 4500)
+  }
 
   const resetFilters = () => {
     setAgeFilters([]); setGenderFilter(''); setPriceMin(''); setPriceMax('')
@@ -151,10 +173,68 @@ export default function ServicesPage() {
       <ToastNotification toasts={toasts} onRemove={removeToast} />
 
       {cartItems.length > 0 && (
-        <div className="fixed top-20 left-4 z-50 bg-white border border-slate-200 rounded-xl shadow-xl px-4 py-2.5 flex items-center gap-2">
-          <ShoppingCart size={16} className="text-blue-900" />
-          <span className="text-sm font-bold text-slate-800">{cartItems.length} item</span>
-          <span className="bg-blue-900 text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">{cartItems.length}</span>
+        <div className="fixed top-20 right-4 z-50 w-[min(100%-2rem,22rem)]">
+          <button
+            type="button"
+            onClick={() => setCartOpen((o) => !o)}
+            className="w-full bg-white border border-slate-200 rounded-xl shadow-xl px-4 py-2.5 flex items-center gap-2"
+          >
+            <ShoppingCart size={16} className="text-blue-900" />
+            <span className="text-sm font-bold text-slate-800 flex-1 text-left">
+              Keranjang · {cartItems.length} item
+            </span>
+            <span className="text-xs font-black text-blue-900">{formatIdr(cartTotal)}</span>
+          </button>
+
+          {cartOpen && (
+            <div className="mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 animate-fadeIn">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-black text-slate-900">Ringkasan Pesanan</h3>
+                <button type="button" onClick={() => setCartOpen(false)} className="text-slate-400 hover:text-slate-700">
+                  <X size={16} />
+                </button>
+              </div>
+              <ul className="space-y-2 max-h-48 overflow-y-auto mb-3">
+                {cartItems.map((item) => (
+                  <li key={item.id} className="flex items-start justify-between gap-2 text-xs">
+                    <span className="text-slate-700 font-medium leading-snug">{item.name}</span>
+                    <div className="text-right flex-shrink-0">
+                      <p className="font-bold text-slate-900">{formatIdr(item.price)}</p>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(item.id)}
+                        className="text-rose-500 hover:underline"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3 mb-3">
+                <span className="text-xs font-semibold text-slate-500">Estimasi total</span>
+                <span className="text-sm font-black text-blue-900">{formatIdr(cartTotal)}</span>
+              </div>
+              {checkoutDone ? (
+                <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl p-3 mb-3">
+                  Permintaan mock tersimpan. Checkout &amp; pembayaran aktif setelah backend/Midtrans siap.
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={submitCheckout}
+                className="w-full bg-teal-500 hover:bg-teal-400 text-white text-sm font-bold py-2.5 rounded-xl transition-colors"
+              >
+                Ajukan Pesanan (Mock)
+              </button>
+              <Link
+                href="/appointments/new"
+                className="mt-2 block text-center text-xs font-semibold text-blue-900 hover:underline"
+              >
+                Atau buat janji konsultasi dulu
+              </Link>
+            </div>
+          )}
         </div>
       )}
 

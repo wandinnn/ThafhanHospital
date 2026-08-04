@@ -24,6 +24,8 @@ export interface Doctor {
   available: boolean
   avatarColor: string
   initials: string
+  /** Public path under /public, e.g. /doctors/name.png */
+  photo?: string
 }
 
 export interface PatientProfile {

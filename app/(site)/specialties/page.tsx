@@ -220,10 +220,9 @@ export default function SpecialtiesPage() {
                   className="border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:border-blue-900 transition-colors"
                 >
                   <option value="">Pilih Rumah Sakit</option>
-                  <option>Thafhan Hospital Jakarta Selatan</option>
-                  <option>Thafhan Hospital Tangerang</option>
-                  <option>Thafhan Hospital Surabaya</option>
-                  <option>Thafhan Hospital Bandung</option>
+                  <option>ThafhanHospital Jakarta</option>
+                  <option>ThafhanHospital Cikarang</option>
+                  <option>ThafhanHospital Bandung</option>
                 </select>
                 <div className="relative flex-1">
                   <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />

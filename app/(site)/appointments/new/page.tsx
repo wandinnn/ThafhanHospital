@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ChevronLeft,
@@ -13,9 +13,17 @@ import {
   CheckCircle,
   ArrowRight,
   Activity,
+  Copy,
+  MessageCircle,
 } from 'lucide-react'
+import { HOSPITAL_BRANCHES, WHATSAPP_URL } from '@/lib/constants'
+import { DOCTORS_BY_SPECIALTY, SPECIALTIES as SHARED_SPECIALTIES } from '@/data/doctors'
+import {
+  generateBookingCode,
+  saveAppointment,
+  type StoredAppointment,
+} from '@/lib/booking'
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 interface AppointmentForm {
   location: string
   specialty: string
@@ -23,9 +31,6 @@ interface AppointmentForm {
   date: Date | null
   timeSlot: string
 }
-
-import { HOSPITAL_BRANCHES } from '@/lib/constants'
-import { DOCTORS_BY_SPECIALTY, SPECIALTIES as SHARED_SPECIALTIES } from '@/data/doctors'
 
 const LOCATIONS = ['', ...HOSPITAL_BRANCHES]
 const SPECIALTIES = ['', ...SHARED_SPECIALTIES]
@@ -42,14 +47,12 @@ const TIME_SLOTS = [
   '16:00 - 17:00',
 ]
 
-// Days of week labels
 const DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 const MONTH_LABELS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
-// ─── Mini Calendar Component ──────────────────────────────────────────────────
 function MiniCalendar({
   value,
   onChange,
@@ -65,13 +68,17 @@ function MiniCalendar({
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
 
   const prevMonth = () => {
-    if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1) }
-    else setViewMonth(m => m - 1)
+    if (viewMonth === 0) {
+      setViewMonth(11)
+      setViewYear((y) => y - 1)
+    } else setViewMonth((m) => m - 1)
   }
 
   const nextMonth = () => {
-    if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1) }
-    else setViewMonth(m => m + 1)
+    if (viewMonth === 11) {
+      setViewMonth(0)
+      setViewYear((y) => y + 1)
+    } else setViewMonth((m) => m + 1)
   }
 
   const isSelected = (day: number) =>
@@ -95,7 +102,6 @@ function MiniCalendar({
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 w-full">
-      {/* Month / Year Header */}
       <div className="flex items-center justify-between mb-4">
         <button
           type="button"
@@ -116,7 +122,6 @@ function MiniCalendar({
         </button>
       </div>
 
-      {/* Day labels */}
       <div className="grid grid-cols-7 mb-2">
         {DAY_LABELS.map((d) => (
           <div key={d} className="text-center text-xs font-semibold text-slate-400 py-1">
@@ -125,14 +130,11 @@ function MiniCalendar({
         ))}
       </div>
 
-      {/* Day Grid */}
       <div className="grid grid-cols-7 gap-0.5">
-        {/* Empty cells for first week offset */}
         {Array.from({ length: firstDay }).map((_, i) => (
           <div key={`empty-${i}`} />
         ))}
 
-        {/* Day cells */}
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
           const past = isPast(day)
           const selected = isSelected(day)
@@ -163,7 +165,6 @@ function MiniCalendar({
   )
 }
 
-// ─── Main Appointment Page ────────────────────────────────────────────────────
 export default function NewAppointmentPage() {
   const [form, setForm] = useState<AppointmentForm>({
     location: '',
@@ -173,21 +174,46 @@ export default function NewAppointmentPage() {
     timeSlot: '',
   })
   const [submitted, setSubmitted] = useState(false)
+  const [booking, setBooking] = useState<StoredAppointment | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [prefillNote, setPrefillNote] = useState(false)
+  const [doctorId, setDoctorId] = useState<string>('')
+  const [submitError, setSubmitError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const location = params.get('location') || ''
+    const specialty = params.get('specialty') || ''
+    const doctor = params.get('doctor') || ''
+    const id = params.get('doctorId') || ''
+
+    if (id) setDoctorId(id)
+
+    if (!location && !specialty && !doctor) return
+
+    setForm((prev) => ({
+      ...prev,
+      location: location && HOSPITAL_BRANCHES.includes(location as (typeof HOSPITAL_BRANCHES)[number])
+        ? location
+        : prev.location,
+      specialty: specialty && SHARED_SPECIALTIES.includes(specialty as (typeof SHARED_SPECIALTIES)[number])
+        ? specialty
+        : prev.specialty,
+      doctor: doctor || prev.doctor,
+    }))
+    setPrefillNote(true)
+  }, [])
 
   const updateForm = (field: keyof AppointmentForm, value: AppointmentForm[typeof field]) => {
     setForm((prev) => {
-      // Reset downstream fields when specialty changes
       if (field === 'specialty') return { ...prev, specialty: value as string, doctor: '' }
       return { ...prev, [field]: value }
     })
   }
 
   const isFormValid =
-    form.location &&
-    form.specialty &&
-    form.doctor &&
-    form.date &&
-    form.timeSlot
+    form.location && form.specialty && form.doctor && form.date && form.timeSlot
 
   const availableDoctors = form.specialty ? (DOCTORS[form.specialty] ?? []) : []
 
@@ -196,24 +222,119 @@ export default function NewAppointmentPage() {
     return `${d.getDate()} ${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}`
   }
 
-  if (submitted) {
+  const handleSubmit = async () => {
+    if (!isFormValid || !form.date) return
+    setSubmitError('')
+    setSubmitting(true)
+
+    const localFallback: StoredAppointment = {
+      code: generateBookingCode(),
+      doctor: form.doctor,
+      specialty: form.specialty,
+      location: form.location,
+      date: formatDate(form.date),
+      timeSlot: form.timeSlot,
+      createdAt: new Date().toISOString(),
+    }
+
+    try {
+      const res = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          doctorId: doctorId || 1,
+          date: formatDate(form.date),
+          timeSlot: form.timeSlot,
+          location: form.location,
+          specialty: form.specialty,
+        }),
+      })
+
+      if (res.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
+        return
+      }
+
+      const data = await res.json()
+      if (!res.ok) {
+        setSubmitError(data.error || 'Gagal membuat janji')
+        setSubmitting(false)
+        return
+      }
+
+      const appointment: StoredAppointment = {
+        code: data.appointment.code,
+        doctor: data.appointment.doctor,
+        specialty: data.appointment.specialty,
+        location: data.appointment.location,
+        date: data.appointment.date,
+        timeSlot: data.appointment.timeSlot,
+        createdAt: data.appointment.createdAt,
+      }
+      saveAppointment(appointment)
+      setBooking(appointment)
+      setSubmitted(true)
+    } catch {
+      saveAppointment(localFallback)
+      setBooking(localFallback)
+      setSubmitted(true)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleCopyCode = async () => {
+    if (!booking) return
+    try {
+      await navigator.clipboard.writeText(booking.code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  const waConfirmUrl = booking
+    ? `https://wa.me/6281324825060?text=${encodeURIComponent(
+        `Halo ThafhanHospital, saya ingin konfirmasi janji:\nKode: ${booking.code}\nDokter: ${booking.doctor}\nLokasi: ${booking.location}\nTanggal: ${booking.date}\nWaktu: ${booking.timeSlot}`
+      )}`
+    : WHATSAPP_URL
+
+  if (submitted && booking) {
     return (
       <div className="min-h-screen bg-sky-50 flex flex-col">
         <div className="flex-1 flex items-center justify-center px-4 py-20">
-          <div className="bg-white rounded-3xl p-12 shadow-2xl border border-slate-100 max-w-md w-full text-center">
+          <div className="bg-white rounded-3xl p-8 md:p-12 shadow-2xl border border-slate-100 max-w-md w-full text-center">
             <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-5">
               <CheckCircle size={32} className="text-emerald-500" />
             </div>
             <h2 className="text-2xl font-black text-slate-900 mb-2">Janji Dibuat!</h2>
             <p className="text-slate-500 text-sm mb-6">
-              Konfirmasi akan dikirim ke email Anda. Silakan datang 15 menit sebelum jadwal.
+              Simpan kode booking Anda. Datang 15 menit sebelum jadwal.
             </p>
+
+            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-5">
+              <p className="text-xs font-bold uppercase tracking-widest text-blue-900/60 mb-1">
+                Kode Booking
+              </p>
+              <p className="text-2xl font-black text-blue-900 tracking-wider mb-3">{booking.code}</p>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 bg-white border border-blue-100 px-3 py-1.5 rounded-full hover:bg-blue-50 transition-colors"
+              >
+                <Copy size={12} />
+                {copied ? 'Tersalin!' : 'Salin kode'}
+              </button>
+            </div>
+
             <div className="bg-slate-50 rounded-2xl p-5 text-left space-y-2.5 mb-6 border border-slate-100">
               {[
-                { label: 'Dokter', value: form.doctor },
-                { label: 'Lokasi', value: form.location },
-                { label: 'Tanggal', value: formatDate(form.date) },
-                { label: 'Waktu', value: form.timeSlot },
+                { label: 'Dokter', value: booking.doctor },
+                { label: 'Spesialisasi', value: booking.specialty },
+                { label: 'Lokasi', value: booking.location },
+                { label: 'Tanggal', value: booking.date },
+                { label: 'Waktu', value: booking.timeSlot },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between gap-4">
                   <span className="text-xs text-slate-400 font-semibold">{label}</span>
@@ -221,12 +342,42 @@ export default function NewAppointmentPage() {
                 </div>
               ))}
             </div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 bg-blue-900 text-white text-sm font-bold px-6 py-3 rounded-full hover:bg-blue-800 transition-all"
-            >
-              Kembali ke Beranda <ArrowRight size={14} />
-            </Link>
+
+            <div className="flex flex-col gap-3">
+              <Link
+                href={`/pre-visit?code=${encodeURIComponent(booking.code)}`}
+                className="inline-flex items-center justify-center gap-2 bg-teal-500 text-white text-sm font-bold px-6 py-3 rounded-full hover:bg-teal-400 transition-all"
+              >
+                Isi Pre-Visit (5 pertanyaan)
+              </Link>
+              <Link
+                href="/visit-prep"
+                className="inline-flex items-center justify-center gap-2 border border-slate-200 text-slate-700 text-sm font-semibold px-6 py-3 rounded-full hover:border-blue-300 transition-all"
+              >
+                Panduan persiapan kunjungan
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center justify-center gap-2 bg-blue-900 text-white text-sm font-bold px-6 py-3 rounded-full hover:bg-blue-800 transition-all"
+              >
+                Lihat di Portal Pasien <ArrowRight size={14} />
+              </Link>
+              <a
+                href={waConfirmUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 bg-emerald-500 text-white text-sm font-bold px-6 py-3 rounded-full hover:bg-emerald-400 transition-all"
+              >
+                <MessageCircle size={15} />
+                Konfirmasi via WhatsApp
+              </a>
+              <Link
+                href="/find-doctor"
+                className="text-sm font-semibold text-slate-500 hover:text-blue-900 transition-colors"
+              >
+                Cari dokter lain
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -235,21 +386,14 @@ export default function NewAppointmentPage() {
 
   return (
     <div className="min-h-screen bg-sky-100/60 relative flex flex-col">
-
-      {/* ─── Decorative Background Props ───────────────────────────────── */}
-      {/* Stethoscope silhouette top-right */}
       <div className="absolute top-20 right-8 opacity-5 pointer-events-none">
         <Stethoscope size={200} className="text-blue-900" strokeWidth={1} />
       </div>
-      {/* Medical clipboard bottom-left */}
       <div className="absolute bottom-40 left-8 opacity-5 pointer-events-none">
         <Activity size={160} className="text-blue-900" strokeWidth={1} />
       </div>
 
-      {/* ─── Main Content ─────────────────────────────────────────────── */}
       <main className="flex-1 flex flex-col items-center px-4 py-12 relative z-10">
-
-        {/* Page Header */}
         <div className="text-center mb-2">
           <div className="inline-flex items-center gap-2 bg-blue-900/10 text-blue-900 text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">
             <Calendar size={12} />
@@ -261,12 +405,14 @@ export default function NewAppointmentPage() {
           <p className="text-sm font-semibold text-blue-700/70 uppercase tracking-widest">
             AT THAFHAN HOSPITAL
           </p>
+          {prefillNote && (
+            <p className="mt-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 inline-flex px-3 py-1.5 rounded-full font-semibold">
+              Form terisi otomatis dari pilihan dokter Anda
+            </p>
+          )}
         </div>
 
-        {/* ─── Form Card ──────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl w-full bg-white rounded-3xl p-8 md:p-10 shadow-2xl border border-slate-100 mt-8">
-
-          {/* ── Row 1: Location ── */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
               <MapPin size={12} className="text-blue-900" />
@@ -286,7 +432,6 @@ export default function NewAppointmentPage() {
             </select>
           </div>
 
-          {/* ── Row 1: Specialty ── */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
               <Stethoscope size={12} className="text-blue-900" />
@@ -306,7 +451,6 @@ export default function NewAppointmentPage() {
             </select>
           </div>
 
-          {/* ── Row 2: Doctor ── */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
               <User size={12} className="text-blue-900" />
@@ -325,24 +469,29 @@ export default function NewAppointmentPage() {
               }`}
             >
               <option value="">
-                {form.specialty ? '— Pilih Dokter —' : '— Pilih spesialisasi dulu —'}
+                {!form.specialty
+                  ? '— Pilih spesialisasi dulu —'
+                  : availableDoctors.length === 0
+                  ? '— Belum ada dokter untuk spesialisasi ini —'
+                  : '— Pilih Dokter —'}
               </option>
               {availableDoctors.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
             </select>
+            {form.specialty && availableDoctors.length === 0 && (
+              <p className="mt-2 text-xs text-amber-600">
+                Dokter untuk spesialisasi ini akan ditambahkan kemudian. Sementara pilih Dokter Umum.
+              </p>
+            )}
           </div>
 
-          {/* ── Row 2: Date Picker ── */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
               <Calendar size={12} className="text-blue-900" />
               Tanggal Booking
             </label>
-            <MiniCalendar
-              value={form.date}
-              onChange={(d) => updateForm('date', d)}
-            />
+            <MiniCalendar value={form.date} onChange={(d) => updateForm('date', d)} />
             {form.date && (
               <p className="mt-2 text-xs text-emerald-600 font-semibold flex items-center gap-1.5">
                 <CheckCircle size={11} />
@@ -351,7 +500,6 @@ export default function NewAppointmentPage() {
             )}
           </div>
 
-          {/* ── Row 3: Time Slot (full width) ── */}
           <div className="md:col-span-2">
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-3">
               <Clock size={12} className="text-blue-900" />
@@ -379,7 +527,6 @@ export default function NewAppointmentPage() {
           </div>
         </div>
 
-        {/* ─── Booking Summary (if any fields filled) ────────────────── */}
         {(form.location || form.doctor || form.date) && (
           <div className="max-w-5xl w-full mt-4 bg-blue-900/5 border border-blue-900/15 rounded-2xl px-6 py-4 flex flex-wrap gap-4 items-center">
             <span className="text-xs font-bold text-blue-900 uppercase tracking-widest">Ringkasan:</span>
@@ -406,26 +553,32 @@ export default function NewAppointmentPage() {
           </div>
         )}
 
-        {/* ─── Submit Button ──────────────────────────────────────────── */}
         <div className="mt-7 text-center">
+          {submitError ? (
+            <p className="text-sm text-rose-600 mb-3">{submitError}</p>
+          ) : null}
           <button
             type="button"
-            onClick={() => isFormValid && setSubmitted(true)}
-            disabled={!isFormValid}
+            onClick={handleSubmit}
+            disabled={!isFormValid || submitting}
             className={`bg-teal-400 text-white text-base font-extrabold py-4 px-14 rounded-full tracking-widest shadow-lg inline-flex items-center justify-center gap-2 transition-all ${
-              isFormValid
+              isFormValid && !submitting
                 ? 'hover:bg-teal-500 hover:scale-105 cursor-pointer hover:shadow-xl'
                 : 'opacity-50 cursor-not-allowed'
             }`}
           >
-            NEXT
+            {submitting ? 'MENYIMPAN...' : 'NEXT'}
             <ArrowRight size={18} strokeWidth={3} />
           </button>
+          <p className="text-xs text-slate-400 mt-3">
+            Membuat janji membutuhkan akun. Belum masuk?{' '}
+            <Link href="/login" className="font-semibold text-blue-900">
+              Masuk dulu
+            </Link>
+          </p>
           <p className="text-xs text-slate-400 mt-3">*Jadwal bisa berubah sewaktu-waktu</p>
         </div>
-
       </main>
-
     </div>
   )
 }

@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  mrId         String        @unique
+  bloodType    String?
+  birthDate    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     Session[]
+  appointments Appointment[]
+  preVisits    PreVisit[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  city      String
+  doctors   Doctor[]
+  createdAt DateTime @default(now())
+}
+
+model Specialty {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  doctors Doctor[]
+}
+
+model Doctor {
+  id           String         @id @default(cuid())
+  legacyId     Int            @unique
+  name         String
+  credentials  String
+  experience   String
+  photo        String?
+  avatarColor  String         @default("from-teal-400 to-teal-600")
+  initials     String
+  rating       Float          @default(5.0)
+  reviewCount  Int            @default(0)
+  available    Boolean        @default(true)
+  scheduleJson String         @default("[]")
+  specialtyId  String
+  specialty    Specialty      @relation(fields: [specialtyId], references: [id])
+  branchId     String
+  branch       Branch         @relation(fields: [branchId], references: [id])
+  slots        ScheduleSlot[]
+  appointments Appointment[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model ScheduleSlot {
+  id        String  @id @default(cuid())
+  doctorId  String
+  doctor    Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  dayOfWeek String
+  startTime String
+  endTime   String
+  label     String
+}
+
+model Appointment {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor    @relation(fields: [doctorId], references: [id])
+  date        String
+  timeSlot    String
+  location    String
+  specialty   String
+  status      String    @default("CONFIRMED")
+  meetingUrl  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  preVisit    PreVisit?
+}
+
+model PreVisit {
+  id              String       @id @default(cuid())
+  patientId       String
+  patient         Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId   String?      @unique
+  appointment     Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  bookingCode     String?
+  chiefComplaint  String
+  duration        String
+  allergies       String
+  currentMeds     String
+  medicalHistory  String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}

@@ -11,6 +11,12 @@ export default function PharmacyPage() {
       ctaHref="/dashboard"
       ctaLabel="Masuk Portal Pasien"
     >
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 mb-6 text-sm text-slate-600">
+        Status: <strong className="text-slate-900">Preview FE</strong> — katalog obat, resep digital,
+        dan pembayaran penuh akan diaktifkan setelah backend siap. Sementara gunakan apotek cabang
+        atau buat janji dokter.
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
         {[
           {

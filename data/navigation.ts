@@ -33,6 +33,7 @@ export const layananMegaLinks = {
     { label: 'Cek Radiologi', href: '/services' },
   ],
   lainnya: [
+    { label: 'Buat Janji Temu', href: '/appointments/new' },
     { label: 'Gift Card', href: '/services/gift-card' },
     { label: 'Bank Darah', href: '/blood-bank' },
     { label: 'Telekonsultasi Digital', href: '/teleconsultation/demo' },
@@ -45,8 +46,9 @@ export const informasiMenuData = [
     title: 'Pusat Pasien',
     links: [
       { label: 'Rumah Sakit Kami', href: '/hospitals' },
+      { label: 'Persiapan Kunjungan', href: '/visit-prep' },
+      { label: 'Pre-Visit Form', href: '/pre-visit' },
       { label: 'Hubungi Kami', href: '/contact' },
-      { label: 'Bank Darah', href: '/blood-bank' },
       { label: 'Portal Pasien', href: '/dashboard' },
     ],
   },
@@ -82,8 +84,8 @@ export const footerColumns: FooterColumn[] = [
     links: [
       { label: 'Cari Dokter', href: '/find-doctor' },
       { label: 'Buat Janji', href: '/appointments/new' },
+      { label: 'Persiapan Kunjungan', href: '/visit-prep' },
       { label: 'Portal Pasien', href: '/dashboard' },
-      { label: 'FAQ Pusat Bantuan', href: '/faq' },
     ],
   },
   {

@@ -26,7 +26,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 5,
     testimonial:
       'Saya sudah hampir menyerah saat didiagnosis gagal ginjal kronis. Tim nefrologi ThafhanHospital memberikan harapan baru dan kini saya bisa beraktivitas normal kembali bersama keluarga.',
-    doctor: 'Prof. Dr. dr. Endang Susalit, SpPD-KGH',
+    doctor: 'Tim medis ThafhanHospital',
   },
   {
     id: 2,
@@ -37,7 +37,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 5,
     testimonial:
       'Setelah menanti cukup lama, program fertilitas di ThafhanHospital membantu kami akhirnya memiliki momongan. Pendampingan dokter sangat sabar, hangat, dan informatif di setiap tahapnya.',
-    doctor: 'dr. Putri Dea Karimah, B.Med.Sc, Sp.OG',
+    doctor: 'Tim medis ThafhanHospital',
   },
   {
     id: 3,
@@ -48,7 +48,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 5,
     testimonial:
       'Prosedur intervensi jantung dengan metode minim sayatan berjalan sangat lancar. Pemulihan saya jauh lebih cepat dari yang saya bayangkan, dan tim perawat sangat perhatian.',
-    doctor: 'dr. Bambang Harsono, Sp.JP (K)',
+    doctor: 'Tim medis ThafhanHospital',
   },
   {
     id: 4,
@@ -59,7 +59,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 5,
     testimonial:
       'Deteksi dini melalui program skrining di ThafhanHospital sangat membantu menemukan kondisi saya lebih awal. Prosesnya cepat, nyaman, dan hasilnya dijelaskan dengan sangat jelas.',
-    doctor: 'dr. Sinta Marlina, Sp.Onk (K)',
+    doctor: 'Tim medis ThafhanHospital',
   },
   {
     id: 5,
@@ -70,7 +70,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 4,
     testimonial:
       'Setelah bertahun-tahun hidup dengan nyeri punggung kronis, operasi tulang belakang minim invasif di ThafhanHospital benar-benar mengubah kualitas hidup saya sehari-hari.',
-    doctor: 'dr. Starifulkani Arif, Sp.OT (K) Spine',
+    doctor: 'Tim medis ThafhanHospital',
   },
   {
     id: 6,
@@ -81,7 +81,7 @@ const PATIENT_STORIES: PatientStory[] = [
     rating: 5,
     testimonial:
       'Anak kami didiagnosis kelainan jantung bawaan sejak lahir. Berkat penanganan tim kardiologi anak ThafhanHospital, anak kami sekarang tumbuh sehat dan aktif seperti anak-anak lainnya.',
-    doctor: 'dr. Yoga Pranata, Sp.JP (K) — Kardiologi Anak',
+    doctor: 'Tim medis ThafhanHospital',
   },
 ]
 

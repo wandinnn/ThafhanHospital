@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { FormEvent, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import AdvancedHealthCalculator from '@/components/widgets/AdvancedHealthCalculator'
 import {
   UserCheck,
@@ -69,7 +70,7 @@ const quickActions: QuickAction[] = [
 ]
 
 const stats: Stat[] = [
-  { number: '41+', label: 'Rumah Sakit di Seluruh Indonesia' },
+  { number: '3', label: 'Cabang: Jakarta, Cikarang, Bandung' },
   { number: '12.5K+', label: 'Tenaga Medis Profesional' },
   { number: '400+', label: 'Mitra Asuransi Kesehatan' },
   { number: '10M+', label: 'Pasien Dilayani & Terpelihara' },
@@ -146,9 +147,24 @@ const healthTopics = ['Alergi', 'Gangguan Kecemasan', 'Diet Sehat', 'Anak', 'Waj
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HomePage() {
+  const router = useRouter()
   const [searchCategory, setSearchCategory] = useState<SearchCategory>('Semua')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeBlogFilter, setActiveBlogFilter] = useState('Semua Artikel')
+
+  const goSearch = (query?: string) => {
+    const q = (query ?? searchQuery).trim()
+    if (searchCategory === 'Lokasi') {
+      router.push(q ? `/hospitals` : '/hospitals')
+      return
+    }
+    router.push(q ? `/find-doctor?q=${encodeURIComponent(q)}` : '/find-doctor')
+  }
+
+  const onSearchSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    goSearch()
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -168,7 +184,7 @@ export default function HomePage() {
           <div>
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white/90 text-xs font-semibold px-4 py-1.5 rounded-full mb-6 border border-white/20">
               <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-              Tersedia 24/7 — 41+ Cabang Seluruh Indonesia
+              Tersedia 24/7 — Jakarta, Cikarang & Bandung
             </div>
             <h1 className="text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight max-w-2xl">
               Selamat Datang di <span className="text-teal-400">ThafhanHospital,</span>{' '}
@@ -189,12 +205,16 @@ export default function HomePage() {
           </div>
 
           {/* Floating Search Widget */}
-          <div className="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full border border-slate-100">
+          <form
+            onSubmit={onSearchSubmit}
+            className="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full border border-slate-100"
+          >
             <h3 className="text-sm font-bold text-slate-800 mb-4">Temukan Layanan Anda</h3>
             <div className="flex gap-2 mb-4">
               {(['Semua', 'Dokter', 'Lokasi'] as SearchCategory[]).map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSearchCategory(cat)}
                   className={`flex-1 py-2 rounded-full text-xs font-semibold transition-all ${
                     searchCategory === cat
@@ -212,21 +232,42 @@ export default function HomePage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik kata kunci pencarian dokter, spesialisasi, atau cabang lokasi..."
+                placeholder={
+                  searchCategory === 'Lokasi'
+                    ? 'Cari cabang Jakarta, Cikarang, Bandung...'
+                    : 'Ketik nama dokter atau spesialisasi...'
+                }
                 className="w-full border border-slate-200 rounded-xl pl-9 pr-4 py-3 text-sm text-slate-700 placeholder-slate-400 focus:border-emerald-400 transition-colors"
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              {['Jantung', 'Ortopedi', 'Kandungan', 'Anak', 'Saraf'].map((tag) => (
-                <button key={tag} className="px-3 py-1 bg-slate-100 text-slate-600 text-xs rounded-full hover:bg-blue-50 hover:text-blue-700 transition-colors">
+              {['Dokter Umum', 'Diva', 'Bandung', 'Jakarta', 'Cikarang'].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(tag)
+                    if (tag === 'Jakarta' || tag === 'Cikarang' || tag === 'Bandung') {
+                      setSearchCategory('Lokasi')
+                      router.push('/hospitals')
+                    } else {
+                      setSearchCategory('Dokter')
+                      goSearch(tag)
+                    }
+                  }}
+                  className="px-3 py-1 bg-slate-100 text-slate-600 text-xs rounded-full hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                >
                   {tag}
                 </button>
               ))}
             </div>
-            <Link href="/find-doctor" className="w-full mt-4 bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+            <button
+              type="submit"
+              className="w-full mt-4 bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+            >
               Cari Sekarang <ArrowRight size={15} />
-            </Link>
-          </div>
+            </button>
+          </form>
         </div>
       </section>
 
@@ -368,8 +409,8 @@ export default function HomePage() {
                 <Activity size={16} className="text-white" />
               </div>
               <div>
-                <p className="text-white text-xs font-bold">Prof. Dr. dr. Endang Susalit, SpPD-KGH</p>
-                <p className="text-blue-200 text-xs">Spesialis Penyakit Dalam — Konsultan Ginjal & Hipertensi</p>
+                <p className="text-white text-xs font-bold">Tim medis ThafhanHospital</p>
+                <p className="text-blue-200 text-xs">Pendampingan klinis pasien transplantasi ginjal</p>
               </div>
             </div>
             <div className="flex items-center gap-6">

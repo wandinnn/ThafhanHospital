@@ -28,8 +28,8 @@ interface PageProps {
 }
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
-const DOCTOR_NAME = 'dr. Putri Dea Karimah, B.Med.Sc, Sp.OG'
-const DOCTOR_SPECIALTY = 'Spesialis Kandungan & Kebidanan'
+const DOCTOR_NAME = 'dr. Diva Nur Aulia, S.Ked'
+const DOCTOR_SPECIALTY = 'Dokter Umum'
 
 const INITIAL_CHAT: ChatMessage[] = [
   { id: 'c1', sender: 'doctor', text: 'Halo, selamat siang. Bisa dengar suara saya? Silakan jelaskan keluhan terbarunya...' },

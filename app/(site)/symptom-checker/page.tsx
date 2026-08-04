@@ -15,7 +15,10 @@ import {
   AlertOctagon,
   CheckCircle2,
   Stethoscope,
+  Phone,
+  MessageCircle,
 } from 'lucide-react'
+import { BRAND, WHATSAPP_URL } from '@/lib/constants'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Gender = 'Laki-laki' | 'Perempuan'
@@ -181,10 +184,9 @@ export default function SymptomCheckerPage() {
   const result: SymptomMatchResult | null =
     currentStep === 4 ? matchSymptoms(selectedSymptoms, severity) : null
 
-  // Build query params for find-doctor link
-  const findDoctorHref = result
-    ? `/find-doctor?specialty=${encodeURIComponent(result.recommendedClinic)}`
-    : '/find-doctor'
+  // Build query params for find-doctor / booking CTAs
+  const findDoctorHref = '/find-doctor'
+  const bookHref = '/appointments/new?specialty=Dokter%20Umum'
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -210,13 +212,18 @@ export default function SymptomCheckerPage() {
         </div>
 
         {/* Medical Disclaimer */}
-        <div className="bg-amber-50 text-amber-800 p-4 border-l-4 border-amber-500 rounded-r-xl text-xs font-medium mb-8 flex items-start gap-2">
+        <div className="bg-amber-50 text-amber-900 p-4 border-l-4 border-amber-500 rounded-r-xl text-xs font-medium mb-4 flex items-start gap-2">
           <AlertTriangle size={15} className="flex-shrink-0 mt-0.5" />
-          <p>
-            <strong>PENTING:</strong> Alat ini hanya berfungsi sebagai skrining awal dan edukasi
-            kesehatan mandiri, bukan pengganti diagnosis, pemeriksaan, atau perawatan medis resmi
-            dari dokter ahli.
-          </p>
+          <div className="space-y-1.5">
+            <p>
+              <strong>Bukan diagnosis medis.</strong> Alat ini hanya helper skrining awal &amp; edukasi.
+              Hasil tidak menggantikan pemeriksaan dokter, laboratorium, atau penanganan IGD.
+            </p>
+            <p>
+              Jika gejala berat, nyeri dada, sesak napas, atau penurunan kesadaran — segera ke IGD
+              atau hubungi hotline {BRAND.hotline}.
+            </p>
+          </div>
         </div>
 
         {/* ─── Step Progress Indicator ─────────────────────────────────── */}
@@ -469,7 +476,7 @@ export default function SymptomCheckerPage() {
               {/* Condition Card */}
               <div className="bg-blue-950 text-white rounded-2xl p-6 mb-6">
                 <p className="text-xs font-bold uppercase tracking-widest text-blue-300 mb-2">
-                  Kemungkinan Kondisi
+                  Estimasi Arah Pemeriksaan (bukan diagnosis)
                 </p>
                 <h3 className="text-2xl font-black mb-4">{result.condition}</h3>
                 <MatchScoreBar score={result.matchScore} />
@@ -497,20 +504,52 @@ export default function SymptomCheckerPage() {
               </div>
 
               {/* CTA */}
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Link
-                  href={findDoctorHref}
-                  className="bg-teal-500 text-white font-bold px-8 py-3 rounded-full hover:bg-teal-600 transition-all text-center text-sm flex items-center justify-center gap-2 flex-1"
-                >
-                  Buat Janji Temu Dokter Spesialis Terkait
-                  <ArrowRight size={15} />
-                </Link>
-                <button
-                  onClick={handleRestart}
-                  className="border-2 border-slate-200 text-slate-600 font-bold px-8 py-3 rounded-full hover:border-slate-400 transition-all text-sm"
-                >
-                  Mulai Ulang
-                </button>
+              <div className="flex flex-col gap-3">
+                {result.isEmergency ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a
+                      href="tel:1500911"
+                      className="bg-red-600 text-white font-bold px-6 py-3 rounded-full hover:bg-red-500 transition-all text-center text-sm flex items-center justify-center gap-2"
+                    >
+                      <Phone size={15} />
+                      Hotline IGD {BRAND.hotline}
+                    </a>
+                    <a
+                      href={WHATSAPP_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="bg-emerald-500 text-white font-bold px-6 py-3 rounded-full hover:bg-emerald-400 transition-all text-center text-sm flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle size={15} />
+                      WhatsApp Darurat
+                    </a>
+                  </div>
+                ) : null}
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Link
+                    href={bookHref}
+                    className="bg-teal-500 text-white font-bold px-8 py-3 rounded-full hover:bg-teal-600 transition-all text-center text-sm flex items-center justify-center gap-2 flex-1"
+                  >
+                    Buat Janji Dokter Umum
+                    <ArrowRight size={15} />
+                  </Link>
+                  <Link
+                    href={findDoctorHref}
+                    className="border-2 border-blue-900 text-blue-900 font-bold px-8 py-3 rounded-full hover:bg-blue-50 transition-all text-sm text-center flex items-center justify-center"
+                  >
+                    Cari Dokter
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleRestart}
+                    className="border-2 border-slate-200 text-slate-600 font-bold px-8 py-3 rounded-full hover:border-slate-400 transition-all text-sm"
+                  >
+                    Mulai Ulang
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 text-center">
+                  Hasil ini hanya panduan awal. Keputusan medis tetap dari dokter.
+                </p>
               </div>
             </div>
           )}
