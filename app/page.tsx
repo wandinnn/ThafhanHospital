@@ -174,8 +174,8 @@ export default function HomePage() {
               Tersedia 24/7 — 41+ Cabang Seluruh Indonesia
             </div>
             <h1 className="text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight max-w-2xl">
-              Selamat Datang di <span className="text-teal-400">ThafhanHospital</span> International.{' '}
-              <span className="font-serif italic text-white/90">Yang berarti, segera kembali.</span>
+              Selamat Datang di <span className="text-teal-400">ThafhanHospital,</span>{' '}
+              <span className="font-serif italic text-white/90">Kesembuhan Anda Menjadi Prioritas Kami.</span>
             </h1>
             <p className="text-white/75 text-base leading-relaxed max-w-lg mb-8">
               Layanan kesehatan bertaraf internasional dengan dokter spesialis terbaik, teknologi medis terkini,
