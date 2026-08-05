@@ -1,9 +1,10 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Activity, ArrowRight } from 'lucide-react'
+import { registerHref, safeNextPath } from '@/lib/redirect'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -11,6 +12,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState('pasien123')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [nextPath, setNextPath] = useState('/dashboard')
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    setNextPath(safeNextPath(params.get('next'), '/dashboard'))
+  }, [])
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -27,7 +34,7 @@ export default function LoginPage() {
         setError(data.error || 'Gagal masuk')
         return
       }
-      router.push('/dashboard')
+      router.push(nextPath)
       router.refresh()
     } catch {
       setError('Tidak dapat terhubung ke server')
@@ -51,6 +58,12 @@ export default function LoginPage() {
               <h1 className="text-xl font-black text-slate-900">Masuk</h1>
             </div>
           </div>
+
+          {nextPath !== '/dashboard' ? (
+            <p className="text-xs text-slate-500 mb-4 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+              Setelah masuk, Anda akan kembali ke halaman sebelumnya.
+            </p>
+          ) : null}
 
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
@@ -87,7 +100,10 @@ export default function LoginPage() {
 
           <p className="text-sm text-slate-500 mt-5 text-center">
             Belum punya akun?{' '}
-            <Link href="/register" className="font-semibold text-teal-600 hover:text-teal-500">
+            <Link
+              href={registerHref(nextPath !== '/dashboard' ? nextPath : undefined)}
+              className="font-semibold text-teal-600 hover:text-teal-500"
+            >
               Daftar
             </Link>
           </p>

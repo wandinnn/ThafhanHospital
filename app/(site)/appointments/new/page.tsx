@@ -23,6 +23,7 @@ import {
   saveAppointment,
   type StoredAppointment,
 } from '@/lib/booking'
+import { bookingConfirmMessage, buildWaUrl } from '@/lib/whatsapp'
 
 interface AppointmentForm {
   location: string
@@ -270,6 +271,7 @@ export default function NewAppointmentPage() {
         date: data.appointment.date,
         timeSlot: data.appointment.timeSlot,
         createdAt: data.appointment.createdAt,
+        meetingUrl: data.appointment.meetingUrl,
       }
       saveAppointment(appointment)
       setBooking(appointment)
@@ -295,9 +297,7 @@ export default function NewAppointmentPage() {
   }
 
   const waConfirmUrl = booking
-    ? `https://wa.me/6281324825060?text=${encodeURIComponent(
-        `Halo ThafhanHospital, saya ingin konfirmasi janji:\nKode: ${booking.code}\nDokter: ${booking.doctor}\nLokasi: ${booking.location}\nTanggal: ${booking.date}\nWaktu: ${booking.timeSlot}`
-      )}`
+    ? buildWaUrl(bookingConfirmMessage(booking))
     : WHATSAPP_URL
 
   if (submitted && booking) {
@@ -350,6 +350,16 @@ export default function NewAppointmentPage() {
               >
                 Isi Pre-Visit (5 pertanyaan)
               </Link>
+              {booking.meetingUrl ? (
+                <a
+                  href={booking.meetingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 border border-teal-200 text-teal-700 text-sm font-semibold px-6 py-3 rounded-full hover:bg-teal-50 transition-all"
+                >
+                  Link telekonsultasi (Jitsi)
+                </a>
+              ) : null}
               <Link
                 href="/visit-prep"
                 className="inline-flex items-center justify-center gap-2 border border-slate-200 text-slate-700 text-sm font-semibold px-6 py-3 rounded-full hover:border-blue-300 transition-all"
@@ -572,7 +582,10 @@ export default function NewAppointmentPage() {
           </button>
           <p className="text-xs text-slate-400 mt-3">
             Membuat janji membutuhkan akun. Belum masuk?{' '}
-            <Link href="/login" className="font-semibold text-blue-900">
+            <Link
+              href={`/login?next=${encodeURIComponent('/appointments/new')}`}
+              className="font-semibold text-blue-900"
+            >
               Masuk dulu
             </Link>
           </p>

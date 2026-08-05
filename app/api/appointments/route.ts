@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { generateBookingCode, getCurrentPatient } from '@/lib/auth'
 import { doctorDisplayName } from '@/lib/mappers'
+import { buildMeetingUrl } from '@/lib/whatsapp'
 
 const createSchema = z.object({
   doctorId: z.union([z.number(), z.string()]),
@@ -10,6 +11,7 @@ const createSchema = z.object({
   timeSlot: z.string().min(1),
   location: z.string().optional(),
   specialty: z.string().optional(),
+  teleconsult: z.boolean().optional(),
 })
 
 export async function GET() {
@@ -69,9 +71,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Dokter tidak ditemukan' }, { status: 404 })
     }
 
+    const code = generateBookingCode()
+    const meetingUrl = buildMeetingUrl(code)
+
     const appointment = await prisma.appointment.create({
       data: {
-        code: generateBookingCode(),
+        code,
         patientId: patient.id,
         doctorId: doctor.id,
         date: parsed.data.date,
@@ -79,6 +84,7 @@ export async function POST(req: Request) {
         location: parsed.data.location || doctor.branch.name,
         specialty: parsed.data.specialty || doctor.specialty.name,
         status: 'CONFIRMED',
+        meetingUrl,
       },
       include: { doctor: true },
     })
@@ -93,6 +99,7 @@ export async function POST(req: Request) {
         date: appointment.date,
         timeSlot: appointment.timeSlot,
         status: appointment.status,
+        meetingUrl: appointment.meetingUrl,
         createdAt: appointment.createdAt.toISOString(),
       },
     })

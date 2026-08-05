@@ -42,6 +42,8 @@ export default function TeleconsultationPage({ params }: PageProps) {
   const [consultationStage, setConsultationStage] = useState<ConsultationStage>('waiting_room')
   const [queuePosition, setQueuePosition] = useState<number>(3)
   const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState<number>(15)
+  const [meetingUrl, setMeetingUrl] = useState<string | null>(null)
+  const [bookingCode, setBookingCode] = useState<string | null>(null)
 
   // Media control toggles
   const [micOn, setMicOn] = useState<boolean>(true)
@@ -53,6 +55,14 @@ export default function TeleconsultationPage({ params }: PageProps) {
   const [chatInput, setChatInput] = useState<string>('')
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    const paramsQs = new URLSearchParams(window.location.search)
+    const meeting = paramsQs.get('meeting')
+    const code = paramsQs.get('code')
+    if (meeting) setMeetingUrl(meeting)
+    if (code) setBookingCode(code)
+  }, [])
 
   // ─── Waiting Room Queue Simulation ──────────────────────────────────────────
   useEffect(() => {
@@ -119,10 +129,30 @@ export default function TeleconsultationPage({ params }: PageProps) {
             Ruang Tunggu Antrean Telekonsultasi Digital
           </h1>
           <p className="text-sm text-slate-500 mb-8">
-            ID Janji Temu: <span className="font-mono font-bold text-slate-700">#{params.id}</span>
+            ID Janji Temu:{' '}
+            <span className="font-mono font-bold text-slate-700">
+              {bookingCode ? bookingCode : `#${params.id}`}
+            </span>
             <br />
             Konsultasi dengan <span className="font-bold text-slate-700">{DOCTOR_NAME}</span>
           </p>
+
+          {meetingUrl ? (
+            <div className="mb-6 rounded-2xl border border-teal-100 bg-teal-50 p-4 text-left">
+              <p className="text-xs font-bold text-teal-800 mb-2">
+                Link ruang video (tanpa WebRTC production)
+              </p>
+              <a
+                href={meetingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 bg-teal-500 hover:bg-teal-400 text-white text-sm font-bold px-4 py-2.5 rounded-full transition-colors"
+              >
+                <Video size={15} /> Buka ruang Jitsi
+              </a>
+              <p className="text-[11px] text-teal-700/80 mt-2 break-all">{meetingUrl}</p>
+            </div>
+          ) : null}
 
           {/* Live Status Counter */}
           <div className="relative inline-flex items-center justify-center mb-6">

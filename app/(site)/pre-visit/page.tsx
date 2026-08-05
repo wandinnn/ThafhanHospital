@@ -67,7 +67,11 @@ export default function PreVisitPage() {
       })
 
       if (res.status === 401) {
-        window.location.href = `/login?next=${encodeURIComponent('/pre-visit')}`
+        const next =
+          bookingCode.trim()
+            ? `/pre-visit?code=${encodeURIComponent(bookingCode.trim())}`
+            : '/pre-visit'
+        window.location.href = `/login?next=${encodeURIComponent(next)}`
         return
       }
 

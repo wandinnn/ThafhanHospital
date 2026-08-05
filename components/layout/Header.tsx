@@ -39,11 +39,33 @@ export default function Header() {
   const [mobileSection, setMobileSection] = useState<MobileSection>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileSearch, setMobileSearch] = useState('')
+  const [authName, setAuthName] = useState<string | null>(null)
 
   useEffect(() => {
     setMobileOpen(false)
     setMobileSection(null)
     setActiveMega(null)
+  }, [pathname])
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadAuth() {
+      try {
+        const res = await fetch('/api/auth/me')
+        if (!res.ok) {
+          if (!cancelled) setAuthName(null)
+          return
+        }
+        const data = await res.json()
+        if (!cancelled) setAuthName(data.patient?.name?.split(' ')[0] ?? null)
+      } catch {
+        if (!cancelled) setAuthName(null)
+      }
+    }
+    loadAuth()
+    return () => {
+      cancelled = true
+    }
   }, [pathname])
 
   const closeMobile = () => {
@@ -123,11 +145,11 @@ export default function Header() {
             </a>
 
             <Link
-              href="/login"
+              href={authName ? '/dashboard' : '/login'}
               className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold px-3 py-1 rounded-full transition-colors"
             >
               <User size={12} />
-              <span>Masuk/Daftar</span>
+              <span>{authName ? `Halo, ${authName}` : 'Masuk/Daftar'}</span>
             </Link>
 
             <div className="hidden sm:flex items-center gap-1 text-xs text-white/80">
@@ -516,15 +538,15 @@ export default function Header() {
               })}
 
               <Link
-                href="/dashboard"
+                href={authName ? '/dashboard' : '/login'}
                 onClick={closeMobile}
                 className={`px-4 py-3 text-sm font-medium rounded-lg transition-all ${
-                  isActivePath(pathname, '/dashboard')
+                  isActivePath(pathname, authName ? '/dashboard' : '/login')
                     ? 'text-blue-900 bg-blue-50'
                     : 'text-blue-900 hover:bg-blue-50'
                 }`}
               >
-                Portal Pasien
+                {authName ? 'Portal Pasien' : 'Masuk / Daftar'}
               </Link>
             </div>
 

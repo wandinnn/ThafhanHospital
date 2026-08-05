@@ -10,6 +10,7 @@ export interface StoredAppointment {
   date: string
   timeSlot: string
   createdAt: string
+  meetingUrl?: string
 }
 
 export function doctorDisplayName(doctor: Doctor) {

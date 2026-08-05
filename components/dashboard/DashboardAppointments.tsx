@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Bell, Calendar, Clock, MapPin, User } from 'lucide-react'
+import { Bell, Calendar, Clock, MapPin, MessageCircle, User, Video } from 'lucide-react'
 import { readStoredAppointments, type StoredAppointment } from '@/lib/booking'
+import { bookingReminderMessage, buildWaUrl } from '@/lib/whatsapp'
 
 type ApiAppointment = StoredAppointment & {
   id?: string
   status?: string
+  meetingUrl?: string | null
 }
 
 export default function DashboardAppointments() {
@@ -80,6 +82,10 @@ export default function DashboardAppointments() {
 
   const latest = appointments[0]
   const activeCount = appointments.filter((a) => a.status !== 'CANCELLED').length
+  const reminderWa = buildWaUrl(bookingReminderMessage(latest))
+  const teleHref = latest.meetingUrl
+    ? `/teleconsultation/1?meeting=${encodeURIComponent(latest.meetingUrl)}&code=${encodeURIComponent(latest.code)}`
+    : '/teleconsultation/1'
 
   return (
     <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -95,11 +101,20 @@ export default function DashboardAppointments() {
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-4 flex items-start gap-2">
         <Bell size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-amber-900 leading-relaxed">
-          <strong>Pengingat:</strong> Siapkan KTP/asuransi dan datang 15 menit sebelum{' '}
-          <strong>{latest.date}</strong> pukul <strong>{latest.timeSlot.split(' - ')[0]}</strong>.
-          Untuk konfirmasi, gunakan tombol WhatsApp di halaman booking.
-        </p>
+        <div className="flex-1">
+          <p className="text-xs text-amber-900 leading-relaxed mb-2">
+            <strong>Pengingat:</strong> Siapkan KTP/asuransi dan datang 15 menit sebelum{' '}
+            <strong>{latest.date}</strong> pukul <strong>{latest.timeSlot.split(' - ')[0]}</strong>.
+          </p>
+          <a
+            href={reminderWa}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"
+          >
+            <MessageCircle size={12} /> Kirim pengingat via WA
+          </a>
+        </div>
       </div>
 
       <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4 mb-4">
@@ -125,6 +140,22 @@ export default function DashboardAppointments() {
             <span>{latest.timeSlot}</span>
           </li>
         </ul>
+
+        {latest.meetingUrl ? (
+          <div className="mt-4 pt-3 border-t border-blue-100 flex flex-wrap gap-3">
+            <a
+              href={latest.meetingUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900"
+            >
+              <Video size={13} /> Buka ruang telekonsultasi
+            </a>
+            <Link href={teleHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600">
+              Ruang tunggu UI
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       {appointments.length > 1 && (

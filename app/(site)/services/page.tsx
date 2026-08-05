@@ -5,8 +5,9 @@ import Link from 'next/link'
 import {
   Search, ShoppingCart, ChevronRight, ChevronLeft,
   X, Filter, Check, Home, FlaskConical, ScanLine,
-  HeartPulse, Info, MoreHorizontal,
+  HeartPulse, Info, MoreHorizontal, MessageCircle,
 } from 'lucide-react'
+import { buildWaUrl, serviceOrderMessage } from '@/lib/whatsapp'
 
 type CatalogGroup = 'mcu' | 'lab' | 'radiologi' | 'homecare'
 type SortOption = 'relevan' | 'populer' | 'az' | 'price-high' | 'price-low'
@@ -89,6 +90,10 @@ export default function ServicesPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [checkoutDone, setCheckoutDone] = useState(false)
+  const [orderCode, setOrderCode] = useState('')
+  const [orderWa, setOrderWa] = useState('')
+  const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
 
   const removeToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
@@ -101,6 +106,9 @@ export default function ServicesPage() {
     })
     setCartOpen(true)
     setCheckoutDone(false)
+    setOrderCode('')
+    setOrderWa('')
+    setCheckoutError('')
     const toastId = Date.now()
     setToasts((prev) => [...prev, { id: toastId, message: `${pkg.name.substring(0, 30)}... ditambahkan` }])
     setTimeout(() => removeToast(toastId), 3500)
@@ -114,14 +122,52 @@ export default function ServicesPage() {
   const formatIdr = (n: number) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n)
 
-  const submitCheckout = () => {
-    setCheckoutDone(true)
-    const toastId = Date.now()
-    setToasts((prev) => [
-      ...prev,
-      { id: toastId, message: 'Permintaan tercatat (mock). Pembayaran penuh menyusul setelah backend.' },
-    ])
-    setTimeout(() => removeToast(toastId), 4500)
+  const submitCheckout = async () => {
+    if (cartItems.length === 0 || checkoutLoading) return
+    setCheckoutLoading(true)
+    setCheckoutError('')
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cartItems }),
+      })
+
+      if (res.status === 401) {
+        window.location.href = `/login?next=${encodeURIComponent('/services')}`
+        return
+      }
+
+      const data = await res.json()
+      if (!res.ok) {
+        setCheckoutError(data.error || 'Gagal mengajukan pesanan')
+        return
+      }
+
+      const wa = buildWaUrl(
+        serviceOrderMessage({
+          code: data.order.code,
+          totalFormatted: formatIdr(data.order.totalAmount),
+          items: data.order.items.map((i: CartItem) => i.name),
+        })
+      )
+
+      setOrderCode(data.order.code)
+      setOrderWa(wa)
+      setCheckoutDone(true)
+      setCartItems([])
+      const toastId = Date.now()
+      setToasts((prev) => [
+        ...prev,
+        { id: toastId, message: `Pesanan ${data.order.code} tersimpan (PENDING)` },
+      ])
+      setTimeout(() => removeToast(toastId), 4500)
+    } catch {
+      setCheckoutError('Tidak dapat terhubung ke server')
+    } finally {
+      setCheckoutLoading(false)
+    }
   }
 
   const resetFilters = () => {
@@ -215,17 +261,35 @@ export default function ServicesPage() {
                 <span className="text-xs font-semibold text-slate-500">Estimasi total</span>
                 <span className="text-sm font-black text-blue-900">{formatIdr(cartTotal)}</span>
               </div>
+              {checkoutError ? (
+                <p className="text-xs text-rose-600 mb-3">{checkoutError}</p>
+              ) : null}
               {checkoutDone ? (
-                <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl p-3 mb-3">
-                  Permintaan mock tersimpan. Checkout &amp; pembayaran aktif setelah backend/Midtrans siap.
-                </p>
+                <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl p-3 mb-3 space-y-2">
+                  <p className="font-bold">Pesanan PENDING tersimpan{orderCode ? `: ${orderCode}` : ''}.</p>
+                  <p>Belum ada Midtrans — konfirmasi jadwal & pembayaran via WhatsApp.</p>
+                  {orderWa ? (
+                    <a
+                      href={orderWa}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold text-emerald-700"
+                    >
+                      <MessageCircle size={13} /> Konfirmasi via WA
+                    </a>
+                  ) : null}
+                  <Link href="/dashboard" className="block font-semibold text-blue-900">
+                    Lihat di Portal Pasien →
+                  </Link>
+                </div>
               ) : null}
               <button
                 type="button"
                 onClick={submitCheckout}
-                className="w-full bg-teal-500 hover:bg-teal-400 text-white text-sm font-bold py-2.5 rounded-xl transition-colors"
+                disabled={checkoutLoading || cartItems.length === 0}
+                className="w-full bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-white text-sm font-bold py-2.5 rounded-xl transition-colors"
               >
-                Ajukan Pesanan (Mock)
+                {checkoutLoading ? 'Menyimpan...' : 'Ajukan Pesanan (PENDING)'}
               </button>
               <Link
                 href="/appointments/new"

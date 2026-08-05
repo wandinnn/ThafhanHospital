@@ -12,6 +12,7 @@ import {
 import DashboardNav from '@/components/layout/DashboardNav'
 import DashboardAppointments from '@/components/dashboard/DashboardAppointments'
 import DashboardPreVisit from '@/components/dashboard/DashboardPreVisit'
+import DashboardOrders from '@/components/dashboard/DashboardOrders'
 import { DASHBOARD_NAV } from '@/data/patient'
 
 type PatientMe = {
@@ -137,6 +138,10 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
           <DashboardAppointments />
           <DashboardPreVisit />
+        </div>
+
+        <div className="mb-5">
+          <DashboardOrders />
         </div>
 
         <div className="bg-white border border-slate-100 rounded-2xl p-6">
