@@ -14,7 +14,7 @@ async function main() {
     ])
 
   const demo = await prisma.patient.findUnique({
-    where: { email: 'pasien@thafhan.test' },
+    where: { email: 'naufal@pasien.com' },
     select: { email: true, name: true, mrId: true },
   })
 

@@ -93,12 +93,12 @@ async function main() {
     }
   }
 
-  const passwordHash = await bcrypt.hash('pasien123', 10)
+  const passwordHash = await bcrypt.hash('naufal123', 10)
   await prisma.patient.create({
     data: {
-      email: 'pasien@thafhan.test',
+      email: 'naufal@pasien.com',
       passwordHash,
-      name: 'Budi Santoso Wijaya',
+      name: 'Naufal Thafhan',
       mrId: 'MR-2026-99104',
       bloodType: 'O+',
       birthDate: '12 Maret 1985',
@@ -106,7 +106,7 @@ async function main() {
   })
 
   console.log('Seed OK: 3 cabang, specialties, 1 dokter (Diva), 1 pasien demo')
-  console.log('Login demo: pasien@thafhan.test / pasien123')
+  console.log('Login demo: naufal@pasien.com / naufal123')
 }
 
 main()

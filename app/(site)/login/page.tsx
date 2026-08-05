@@ -8,8 +8,8 @@ import { registerHref, safeNextPath } from '@/lib/redirect'
 
 export default function LoginPage() {
   const router = useRouter()
-  const [email, setEmail] = useState('pasien@thafhan.test')
-  const [password, setPassword] = useState('pasien123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [nextPath, setNextPath] = useState('/dashboard')
@@ -72,6 +72,8 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@email.com"
+                autoComplete="email"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"
                 required
               />
@@ -82,6 +84,8 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan password"
+                autoComplete="current-password"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400"
                 required
               />
@@ -106,9 +110,6 @@ export default function LoginPage() {
             >
               Daftar
             </Link>
-          </p>
-          <p className="text-[11px] text-slate-400 mt-3 text-center">
-            Demo: pasien@thafhan.test / pasien123
           </p>
         </div>
       </div>
