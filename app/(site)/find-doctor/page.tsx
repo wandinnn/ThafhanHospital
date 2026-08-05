@@ -16,6 +16,7 @@ import {
 import { doctorsData, SPECIALTIES } from '@/data/doctors'
 import { HOSPITAL_BRANCHES } from '@/lib/constants'
 import { buildAppointmentHref } from '@/lib/booking'
+import { primaryConsultRange } from '@/lib/pricing'
 import type { Doctor } from '@/types'
 
 type PageTab = 'find-doctor' | 'book-appointment'
@@ -240,6 +241,8 @@ export default function FindDoctorPage() {
 }
 
 function DoctorCard({ doctor }: { doctor: Doctor }) {
+  const consult = primaryConsultRange(doctor.specialty)
+
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden hover:shadow-hero transition-all duration-300">
       <div className="p-6 flex gap-5">
@@ -298,6 +301,12 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
               <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Pengalaman</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
               <span className="text-xs text-slate-700 font-medium">{doctor.experience}</span>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Estimasi</span>
+              <div className="h-px w-px bg-slate-200 self-stretch" />
+              <span className="text-xs text-blue-900 font-bold">{consult.rangeText}</span>
             </div>
 
             <div className="flex items-start gap-3">

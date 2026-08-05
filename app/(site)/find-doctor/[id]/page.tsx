@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { getDoctorById } from '@/data/doctors'
 import { buildAppointmentHref, doctorDisplayName } from '@/lib/booking'
+import { formatIdrRange, getVisitEstimate } from '@/lib/pricing'
 
 interface PageProps {
   params: { id: string }
@@ -20,6 +21,8 @@ interface PageProps {
 export default function DoctorDetailPage({ params }: PageProps) {
   const doctor = getDoctorById(params.id)
   if (!doctor) notFound()
+
+  const estimate = getVisitEstimate(doctor.specialty)
 
   return (
     <div className="bg-slate-50 min-h-screen">
@@ -146,26 +149,22 @@ export default function DoctorDetailPage({ params }: PageProps) {
         <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
           <h2 className="font-bold text-slate-900 mb-2">Estimasi biaya konsultasi</h2>
           <p className="text-sm text-slate-600 leading-relaxed mb-4">
-            Perkiraan biaya konsultasi {doctor.specialty.toLowerCase()} di {doctor.hospital} (belum
-            termasuk tindakan / lab). Angka bersifat ilustratif untuk FE.
+            Perkiraan biaya {doctor.specialty} di {doctor.hospital}. Angka bersifat estimasi untuk
+            membantu perencanaan pasien.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-            {[
-              { label: 'Konsultasi awal', value: 'Rp150.000 – Rp250.000' },
-              { label: 'Kontrol ulang', value: 'Rp100.000 – Rp200.000' },
-              { label: 'Telekonsultasi*', value: 'Rp120.000 – Rp220.000' },
-            ].map((item) => (
+            {estimate.lines.map((item) => (
               <div key={item.label} className="rounded-xl bg-slate-50 border border-slate-100 p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
                   {item.label}
                 </p>
-                <p className="text-sm font-black text-blue-900">{item.value}</p>
+                <p className="text-sm font-black text-blue-900">
+                  {formatIdrRange(item.min, item.max)}
+                </p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-400 mb-5">
-            *Telekonsultasi production menyusul. Estimasi final dikonfirmasi admisi cabang.
-          </p>
+          <p className="text-xs text-slate-400 mb-5">{estimate.note}</p>
           <div className="flex flex-wrap gap-3">
             <Link
               href={buildAppointmentHref(doctor)}

@@ -10,6 +10,7 @@ import {
   bookingReminderMessage,
   buildWaUrl,
 } from '@/lib/whatsapp'
+import { primaryConsultRange } from '@/lib/pricing'
 
 type ApiAppointment = StoredAppointment & {
   id?: string
@@ -230,6 +231,20 @@ export default function DashboardAppointments() {
             <span>{latest.timeSlot}</span>
           </li>
         </ul>
+
+        {!isLatestCancelled && latest.specialty ? (
+          <div className="mt-4 rounded-xl bg-white/80 border border-blue-100 p-3">
+            <p className="text-[10px] font-black uppercase tracking-widest text-blue-900/50 mb-1">
+              Estimasi biaya konsultasi
+            </p>
+            <p className="text-sm font-black text-blue-900">
+              {primaryConsultRange(latest.specialty).rangeText}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              {primaryConsultRange(latest.specialty).note}
+            </p>
+          </div>
+        ) : null}
 
         <div className="mt-4 pt-3 border-t border-blue-100/80 flex flex-wrap gap-3">
           {!isLatestCancelled && latest.id ? (

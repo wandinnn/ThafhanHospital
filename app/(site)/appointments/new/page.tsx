@@ -24,6 +24,7 @@ import {
   type StoredAppointment,
 } from '@/lib/booking'
 import { bookingConfirmMessage, buildWaUrl } from '@/lib/whatsapp'
+import { primaryConsultRange } from '@/lib/pricing'
 
 interface AppointmentForm {
   location: string
@@ -328,13 +329,17 @@ export default function NewAppointmentPage() {
               </button>
             </div>
 
-            <div className="bg-slate-50 rounded-2xl p-5 text-left space-y-2.5 mb-6 border border-slate-100">
+            <div className="bg-slate-50 rounded-2xl p-5 text-left space-y-2.5 mb-4 border border-slate-100">
               {[
                 { label: 'Dokter', value: booking.doctor },
                 { label: 'Spesialisasi', value: booking.specialty },
                 { label: 'Lokasi', value: booking.location },
                 { label: 'Tanggal', value: booking.date },
                 { label: 'Waktu', value: booking.timeSlot },
+                {
+                  label: 'Estimasi biaya',
+                  value: primaryConsultRange(booking.specialty).rangeText,
+                },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between gap-4">
                   <span className="text-xs text-slate-400 font-semibold">{label}</span>
@@ -342,6 +347,9 @@ export default function NewAppointmentPage() {
                 </div>
               ))}
             </div>
+            <p className="text-[11px] text-slate-400 text-left mb-6">
+              {primaryConsultRange(booking.specialty).note}
+            </p>
 
             <div className="flex flex-col gap-3">
               <Link
