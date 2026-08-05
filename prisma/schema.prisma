@@ -21,6 +21,7 @@ model Patient {
   appointments Appointment[]
   preVisits    PreVisit[]
   serviceOrders ServiceOrder[]
+  queueTickets QueueTicket[]
 }
 
 model Session {
@@ -81,21 +82,42 @@ model ScheduleSlot {
 }
 
 model Appointment {
-  id          String    @id @default(cuid())
-  code        String    @unique
+  id          String       @id @default(cuid())
+  code        String       @unique
   patientId   String
-  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctorId    String
-  doctor      Doctor    @relation(fields: [doctorId], references: [id])
+  doctor      Doctor       @relation(fields: [doctorId], references: [id])
   date        String
   timeSlot    String
   location    String
   specialty   String
-  status      String    @default("CONFIRMED")
+  status      String       @default("CONFIRMED")
   meetingUrl  String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   preVisit    PreVisit?
+  queueTicket QueueTicket?
+}
+
+model QueueTicket {
+  id            String       @id @default(cuid())
+  number        Int
+  displayCode   String
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String       @unique
+  appointment   Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  branchName    String
+  specialty     String
+  doctorName    String
+  visitDate     String
+  status        String       @default("WAITING")
+  checkedInAt   DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([visitDate, specialty, branchName, status])
 }
 
 model PreVisit {

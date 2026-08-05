@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Bell, Calendar, Clock, MapPin, MessageCircle, User, Video } from 'lucide-react'
+import { Bell, Calendar, Clock, MapPin, MessageCircle, Ticket, User, Video } from 'lucide-react'
 import { readStoredAppointments, type StoredAppointment } from '@/lib/booking'
 import {
   bookingCancelMessage,
@@ -11,6 +11,7 @@ import {
   buildWaUrl,
 } from '@/lib/whatsapp'
 import { primaryConsultRange } from '@/lib/pricing'
+import { getVisitHorizon } from '@/lib/visit-checklist'
 
 type ApiAppointment = StoredAppointment & {
   id?: string
@@ -25,6 +26,9 @@ export default function DashboardAppointments() {
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelError, setCancelError] = useState('')
   const [cancelWaUrl, setCancelWaUrl] = useState('')
+  const [checkingInId, setCheckingInId] = useState<string | null>(null)
+  const [checkInError, setCheckInError] = useState('')
+  const [checkInNote, setCheckInNote] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -97,6 +101,36 @@ export default function DashboardAppointments() {
     }
   }
 
+  const checkInQueue = async (id?: string) => {
+    if (!id) return
+    setCheckInError('')
+    setCheckInNote('')
+    setCheckingInId(id)
+    try {
+      const res = await fetch('/api/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appointmentId: id }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setCheckInError(data.error || 'Gagal check-in antrean')
+        return
+      }
+      const code = data.ticket?.displayCode || ''
+      setCheckInNote(
+        data.alreadyCheckedIn
+          ? `Sudah check-in: ${code}`
+          : `Check-in berhasil. Nomor antrean ${code}`
+      )
+      window.dispatchEvent(new Event('thafhan-queue-updated'))
+    } catch {
+      setCheckInError('Tidak dapat terhubung ke server')
+    } finally {
+      setCheckingInId(null)
+    }
+  }
+
   if (loading) {
     return (
       <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -133,6 +167,8 @@ export default function DashboardAppointments() {
     ? `/teleconsultation/1?meeting=${encodeURIComponent(latest.meetingUrl)}&code=${encodeURIComponent(latest.code)}`
     : '/teleconsultation/1'
   const latestCancelWa = cancelWaUrl || buildWaUrl(bookingCancelMessage(latest))
+  const canCheckIn =
+    !isLatestCancelled && !!latest.id && getVisitHorizon(latest.date) === 'H0'
 
   return (
     <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -187,6 +223,8 @@ export default function DashboardAppointments() {
       )}
 
       {cancelError ? <p className="text-xs text-rose-600 mb-3">{cancelError}</p> : null}
+      {checkInError ? <p className="text-xs text-rose-600 mb-3">{checkInError}</p> : null}
+      {checkInNote ? <p className="text-xs text-teal-700 font-semibold mb-3">{checkInNote}</p> : null}
 
       <div
         className={`rounded-xl border p-4 mb-4 ${
@@ -247,6 +285,18 @@ export default function DashboardAppointments() {
         ) : null}
 
         <div className="mt-4 pt-3 border-t border-blue-100/80 flex flex-wrap gap-3">
+          {canCheckIn ? (
+            <button
+              type="button"
+              onClick={() => checkInQueue(latest.id)}
+              disabled={checkingInId === latest.id}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 disabled:opacity-50"
+            >
+              <Ticket size={13} />
+              {checkingInId === latest.id ? 'Check-in...' : 'Check-in antrean'}
+            </button>
+          ) : null}
+
           {!isLatestCancelled && latest.id ? (
             <button
               type="button"
