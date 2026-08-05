@@ -16,6 +16,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import DashboardNav from '@/components/layout/DashboardNav'
+import HealthRecordsLab from '@/components/dashboard/HealthRecordsLab'
 import { MOCK_PATIENT } from '@/data/patient'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -531,44 +532,7 @@ export default function HealthRecordsPage() {
           )}
 
           {/* ── TAB: Dokumen Lab & Radiologi ── */}
-          {activeTab === 'dokumen' && (
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden animate-fadeIn">
-              <div className="p-5 border-b border-slate-100">
-                <h3 className="font-black text-slate-900">Dokumen Lab & Radiologi</h3>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {VISIT_RECORDS.filter((r) => r.hasLabResult).map((record) => (
-                  <div key={record.id} className="p-5 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                        <FileText size={18} className="text-red-500" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-sm text-slate-800">Hasil Lab — {record.clinic}</p>
-                        <p className="text-xs text-slate-400">{record.date}</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleDownload(record)}
-                      disabled={downloadingId === record.id}
-                      className={`flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full transition-all whitespace-nowrap ${
-                        downloadingId === record.id
-                          ? 'bg-slate-100 text-slate-400 cursor-wait'
-                          : 'bg-blue-900 text-white hover:bg-blue-800'
-                      }`}
-                    >
-                      {downloadingId === record.id ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <Download size={12} />
-                      )}
-                      {downloadingId === record.id ? 'Mengunduh...' : 'Unduh PDF'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {activeTab === 'dokumen' && <HealthRecordsLab />}
 
           {/* ── TAB: Riwayat Transaksi ── */}
           {activeTab === 'transaksi' && (

@@ -23,6 +23,7 @@ model Patient {
   serviceOrders ServiceOrder[]
   queueTickets  QueueTicket[]
   familyMembers FamilyMember[]
+  labResults    LabResult[]
 }
 
 model Session {
@@ -177,4 +178,17 @@ model BloodStock {
   createdAt  DateTime @default(now())
 
   @@unique([branchId, bloodType])
+}
+
+model LabResult {
+  id         String   @id @default(cuid())
+  patientId  String
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  title      String
+  testDate   String?
+  fileName   String
+  storedPath String
+  mimeType   String   @default("application/pdf")
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
 }
