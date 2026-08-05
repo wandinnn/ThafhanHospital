@@ -25,6 +25,7 @@ import {
 } from '@/lib/booking'
 import { bookingConfirmMessage, buildWaUrl } from '@/lib/whatsapp'
 import { primaryConsultRange } from '@/lib/pricing'
+import { SELF_BOOKING_KEY, formatForLabel, type FamilyMemberView } from '@/lib/family'
 
 interface AppointmentForm {
   location: string
@@ -182,6 +183,9 @@ export default function NewAppointmentPage() {
   const [doctorId, setDoctorId] = useState<string>('')
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [familyMembers, setFamilyMembers] = useState<FamilyMemberView[]>([])
+  const [selfName, setSelfName] = useState('Saya')
+  const [bookingFor, setBookingFor] = useState(SELF_BOOKING_KEY)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -207,6 +211,26 @@ export default function NewAppointmentPage() {
     setPrefillNote(true)
   }, [])
 
+  useEffect(() => {
+    let cancelled = false
+    async function loadFamily() {
+      try {
+        const res = await fetch('/api/family')
+        if (!res.ok) return
+        const data = await res.json()
+        if (cancelled) return
+        setSelfName(data.self?.name || 'Saya')
+        setFamilyMembers(data.members ?? [])
+      } catch {
+        // guest / offline — keep self only
+      }
+    }
+    loadFamily()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const updateForm = (field: keyof AppointmentForm, value: AppointmentForm[typeof field]) => {
     setForm((prev) => {
       if (field === 'specialty') return { ...prev, specialty: value as string, doctor: '' }
@@ -229,6 +253,13 @@ export default function NewAppointmentPage() {
     setSubmitError('')
     setSubmitting(true)
 
+    const selectedMember =
+      bookingFor !== SELF_BOOKING_KEY
+        ? familyMembers.find((m) => m.id === bookingFor)
+        : null
+    const forName = selectedMember?.name || selfName
+    const forRelation = selectedMember?.relation || 'Diri sendiri'
+
     const localFallback: StoredAppointment = {
       code: generateBookingCode(),
       doctor: form.doctor,
@@ -237,6 +268,9 @@ export default function NewAppointmentPage() {
       date: formatDate(form.date),
       timeSlot: form.timeSlot,
       createdAt: new Date().toISOString(),
+      forName,
+      forRelation,
+      familyMemberId: selectedMember?.id ?? null,
     }
 
     try {
@@ -249,6 +283,7 @@ export default function NewAppointmentPage() {
           timeSlot: form.timeSlot,
           location: form.location,
           specialty: form.specialty,
+          familyMemberId: bookingFor === SELF_BOOKING_KEY ? null : bookingFor,
         }),
       })
 
@@ -273,6 +308,9 @@ export default function NewAppointmentPage() {
         timeSlot: data.appointment.timeSlot,
         createdAt: data.appointment.createdAt,
         meetingUrl: data.appointment.meetingUrl,
+        forName: data.appointment.forName,
+        forRelation: data.appointment.forRelation,
+        familyMemberId: data.appointment.familyMemberId,
       }
       saveAppointment(appointment)
       setBooking(appointment)
@@ -331,6 +369,10 @@ export default function NewAppointmentPage() {
 
             <div className="bg-slate-50 rounded-2xl p-5 text-left space-y-2.5 mb-4 border border-slate-100">
               {[
+                {
+                  label: 'Untuk',
+                  value: formatForLabel(booking.forName, booking.forRelation) || selfName,
+                },
                 { label: 'Dokter', value: booking.doctor },
                 { label: 'Spesialisasi', value: booking.specialty },
                 { label: 'Lokasi', value: booking.location },
@@ -431,6 +473,30 @@ export default function NewAppointmentPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl w-full bg-white rounded-3xl p-8 md:p-10 shadow-2xl border border-slate-100 mt-8">
+          <div className="md:col-span-2">
+            <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
+              <User size={12} className="text-blue-900" />
+              Booking untuk siapa
+            </label>
+            <select
+              value={bookingFor}
+              onChange={(e) => setBookingFor(e.target.value)}
+              className="w-full border border-emerald-400 rounded-xl px-4 py-3 text-sm font-medium text-slate-800 cursor-pointer appearance-none"
+            >
+              <option value={SELF_BOOKING_KEY}>
+                {selfName} (Diri sendiri)
+              </option>
+              {familyMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.relation})
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-[11px] text-slate-400">
+              Tambah anggota keluarga dari Portal Pasien jika belum ada di daftar.
+            </p>
+          </div>
+
           <div>
             <label className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-slate-600 mb-2">
               <MapPin size={12} className="text-blue-900" />

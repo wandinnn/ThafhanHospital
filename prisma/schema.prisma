@@ -8,20 +8,21 @@ datasource db {
 }
 
 model Patient {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  name         String
-  mrId         String        @unique
-  bloodType    String?
-  birthDate    String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  sessions     Session[]
-  appointments Appointment[]
-  preVisits    PreVisit[]
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String
+  name          String
+  mrId          String         @unique
+  bloodType     String?
+  birthDate     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      Session[]
+  appointments  Appointment[]
+  preVisits     PreVisit[]
   serviceOrders ServiceOrder[]
-  queueTickets QueueTicket[]
+  queueTickets  QueueTicket[]
+  familyMembers FamilyMember[]
 }
 
 model Session {
@@ -82,22 +83,39 @@ model ScheduleSlot {
 }
 
 model Appointment {
-  id          String       @id @default(cuid())
-  code        String       @unique
-  patientId   String
-  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId    String
-  doctor      Doctor       @relation(fields: [doctorId], references: [id])
-  date        String
-  timeSlot    String
-  location    String
-  specialty   String
-  status      String       @default("CONFIRMED")
-  meetingUrl  String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  preVisit    PreVisit?
-  queueTicket QueueTicket?
+  id             String        @id @default(cuid())
+  code           String        @unique
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String
+  doctor         Doctor        @relation(fields: [doctorId], references: [id])
+  familyMemberId String?
+  familyMember   FamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
+  forName        String?
+  forRelation    String?
+  date           String
+  timeSlot       String
+  location       String
+  specialty      String
+  status         String        @default("CONFIRMED")
+  meetingUrl     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  preVisit       PreVisit?
+  queueTicket    QueueTicket?
+}
+
+model FamilyMember {
+  id           String        @id @default(cuid())
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name         String
+  relation     String
+  birthDate    String?
+  bloodType    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
 }
 
 model QueueTicket {

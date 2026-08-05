@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Bell, Calendar, Clock, MapPin, MessageCircle, Ticket, User, Video } from 'lucide-react'
+import { Bell, Calendar, Clock, MapPin, MessageCircle, Ticket, User, Users, Video } from 'lucide-react'
 import { readStoredAppointments, type StoredAppointment } from '@/lib/booking'
 import {
   bookingCancelMessage,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/whatsapp'
 import { primaryConsultRange } from '@/lib/pricing'
 import { getVisitHorizon } from '@/lib/visit-checklist'
+import { formatForLabel, type FamilyMemberView } from '@/lib/family'
 
 type ApiAppointment = StoredAppointment & {
   id?: string
@@ -19,9 +20,14 @@ type ApiAppointment = StoredAppointment & {
   meetingUrl?: string | null
 }
 
+type FilterKey = 'all' | 'self' | string
+
 export default function DashboardAppointments() {
   const router = useRouter()
   const [appointments, setAppointments] = useState<ApiAppointment[]>([])
+  const [members, setMembers] = useState<FamilyMemberView[]>([])
+  const [selfName, setSelfName] = useState('Saya')
+  const [filter, setFilter] = useState<FilterKey>('all')
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelError, setCancelError] = useState('')
@@ -32,6 +38,20 @@ export default function DashboardAppointments() {
 
   useEffect(() => {
     let cancelled = false
+
+    async function loadFamily() {
+      try {
+        const res = await fetch('/api/family')
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled) {
+          setSelfName(data.self?.name || 'Saya')
+          setMembers(data.members ?? [])
+        }
+      } catch {
+        // ignore
+      }
+    }
 
     async function load() {
       try {
@@ -59,8 +79,12 @@ export default function DashboardAppointments() {
     }
 
     load()
+    loadFamily()
+    const onFamily = () => loadFamily()
+    window.addEventListener('thafhan-family-updated', onFamily)
     return () => {
       cancelled = true
+      window.removeEventListener('thafhan-family-updated', onFamily)
     }
   }, [router])
 
@@ -160,7 +184,32 @@ export default function DashboardAppointments() {
   }
 
   const active = appointments.filter((a) => a.status !== 'CANCELLED')
-  const latest = active[0] ?? appointments[0]
+  const filtered = appointments.filter((a) => {
+    if (filter === 'all') return true
+    if (filter === 'self') {
+      return !a.familyMemberId && (!a.forRelation || a.forRelation === 'Diri sendiri')
+    }
+    return a.familyMemberId === filter
+  })
+  const latest = filtered.find((a) => a.status !== 'CANCELLED') ?? filtered[0] ?? active[0] ?? appointments[0]
+  if (!latest) {
+    return (
+      <div className="bg-white border border-slate-100 rounded-2xl p-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Calendar size={18} className="text-blue-900" />
+          <h3 className="font-bold text-slate-900">Janji Temu Anda</h3>
+        </div>
+        <p className="text-sm text-slate-500 mb-4">Tidak ada janji untuk filter ini.</p>
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          className="text-xs font-bold text-teal-600"
+        >
+          Tampilkan semua
+        </button>
+      </div>
+    )
+  }
   const isLatestCancelled = latest.status === 'CANCELLED'
   const reminderWa = buildWaUrl(bookingReminderMessage(latest))
   const teleHref = latest.meetingUrl
@@ -169,6 +218,7 @@ export default function DashboardAppointments() {
   const latestCancelWa = cancelWaUrl || buildWaUrl(bookingCancelMessage(latest))
   const canCheckIn =
     !isLatestCancelled && !!latest.id && getVisitHorizon(latest.date) === 'H0'
+  const forLabel = formatForLabel(latest.forName, latest.forRelation)
 
   return (
     <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -186,6 +236,27 @@ export default function DashboardAppointments() {
         >
           {active.length} aktif
         </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 mb-4">
+        {[
+          { key: 'all' as const, label: 'Semua' },
+          { key: 'self' as const, label: selfName.split(' ')[0] || 'Saya' },
+          ...members.map((m) => ({ key: m.id, label: m.name.split(' ')[0] || m.name })),
+        ].map((chip) => (
+          <button
+            key={chip.key}
+            type="button"
+            onClick={() => setFilter(chip.key)}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+              filter === chip.key
+                ? 'bg-blue-900 text-white border-blue-900'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+            }`}
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
 
       {!isLatestCancelled ? (
@@ -252,6 +323,14 @@ export default function DashboardAppointments() {
         </div>
 
         <ul className="space-y-2 text-sm text-slate-700">
+          {forLabel ? (
+            <li className="flex items-start gap-2">
+              <Users size={14} className="mt-0.5 text-blue-900 flex-shrink-0" />
+              <span>
+                Untuk <strong>{forLabel}</strong>
+              </span>
+            </li>
+          ) : null}
           <li className="flex items-start gap-2">
             <User size={14} className="mt-0.5 text-blue-900 flex-shrink-0" />
             <span>{latest.doctor}</span>
@@ -337,10 +416,10 @@ export default function DashboardAppointments() {
         </div>
       </div>
 
-      {appointments.length > 1 && (
+      {filtered.length > 1 && (
         <div className="space-y-2 mb-4">
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Semua janji</p>
-          {appointments.slice(0, 5).map((item) => (
+          {filtered.slice(0, 5).map((item) => (
             <div
               key={`${item.code}-${item.createdAt}`}
               className="flex items-center justify-between gap-3 text-xs text-slate-600 border-b border-slate-100 pb-2"
@@ -348,6 +427,9 @@ export default function DashboardAppointments() {
               <div className="min-w-0">
                 <p className="font-semibold text-slate-800">{item.code}</p>
                 <p>
+                  {formatForLabel(item.forName, item.forRelation)
+                    ? `${formatForLabel(item.forName, item.forRelation)} · `
+                    : ''}
                   {item.date} · {item.timeSlot}
                 </p>
               </div>

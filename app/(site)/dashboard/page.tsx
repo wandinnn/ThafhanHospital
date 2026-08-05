@@ -16,6 +16,7 @@ import DashboardOrders from '@/components/dashboard/DashboardOrders'
 import DashboardVisitChecklist from '@/components/dashboard/DashboardVisitChecklist'
 import DashboardBloodAlert from '@/components/dashboard/DashboardBloodAlert'
 import DashboardQueue from '@/components/dashboard/DashboardQueue'
+import DashboardFamily from '@/components/dashboard/DashboardFamily'
 import { DASHBOARD_NAV } from '@/data/patient'
 
 type PatientMe = {
@@ -141,6 +142,7 @@ export default function DashboardPage() {
         <DashboardVisitChecklist />
         <DashboardBloodAlert />
         <DashboardQueue />
+        <DashboardFamily />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
           <DashboardAppointments />

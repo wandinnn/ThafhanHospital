@@ -12,7 +12,40 @@ const createSchema = z.object({
   location: z.string().optional(),
   specialty: z.string().optional(),
   teleconsult: z.boolean().optional(),
+  familyMemberId: z.string().optional().nullable(),
 })
+
+function mapAppointment(a: {
+  id: string
+  code: string
+  specialty: string
+  location: string
+  date: string
+  timeSlot: string
+  status: string
+  meetingUrl: string | null
+  forName: string | null
+  forRelation: string | null
+  familyMemberId: string | null
+  createdAt: Date
+  doctor: { name: string; credentials: string; specialty: { name: string }; branch: { name: string } }
+}) {
+  return {
+    id: a.id,
+    code: a.code,
+    doctor: doctorDisplayName(a.doctor.name, a.doctor.credentials),
+    specialty: a.specialty || a.doctor.specialty.name,
+    location: a.location || a.doctor.branch.name,
+    date: a.date,
+    timeSlot: a.timeSlot,
+    status: a.status,
+    meetingUrl: a.meetingUrl,
+    forName: a.forName,
+    forRelation: a.forRelation,
+    familyMemberId: a.familyMemberId,
+    createdAt: a.createdAt.toISOString(),
+  }
+}
 
 export async function GET() {
   const patient = await getCurrentPatient()
@@ -27,18 +60,7 @@ export async function GET() {
   })
 
   return NextResponse.json({
-    appointments: appointments.map((a) => ({
-      id: a.id,
-      code: a.code,
-      doctor: doctorDisplayName(a.doctor.name, a.doctor.credentials),
-      specialty: a.specialty || a.doctor.specialty.name,
-      location: a.location || a.doctor.branch.name,
-      date: a.date,
-      timeSlot: a.timeSlot,
-      status: a.status,
-      meetingUrl: a.meetingUrl,
-      createdAt: a.createdAt.toISOString(),
-    })),
+    appointments: appointments.map(mapAppointment),
   })
 }
 
@@ -71,6 +93,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Dokter tidak ditemukan' }, { status: 404 })
     }
 
+    let familyMemberId: string | null = null
+    let forName = patient.name
+    let forRelation = 'Diri sendiri'
+
+    const requestedMemberId = parsed.data.familyMemberId
+    if (requestedMemberId && requestedMemberId !== 'self') {
+      const member = await prisma.familyMember.findFirst({
+        where: { id: requestedMemberId, patientId: patient.id },
+      })
+      if (!member) {
+        return NextResponse.json({ error: 'Anggota keluarga tidak ditemukan' }, { status: 400 })
+      }
+      familyMemberId = member.id
+      forName = member.name
+      forRelation = member.relation
+    }
+
     const code = generateBookingCode()
     const meetingUrl = buildMeetingUrl(code)
 
@@ -79,6 +118,9 @@ export async function POST(req: Request) {
         code,
         patientId: patient.id,
         doctorId: doctor.id,
+        familyMemberId,
+        forName,
+        forRelation,
         date: parsed.data.date,
         timeSlot: parsed.data.timeSlot,
         location: parsed.data.location || doctor.branch.name,
@@ -86,22 +128,11 @@ export async function POST(req: Request) {
         status: 'CONFIRMED',
         meetingUrl,
       },
-      include: { doctor: true },
+      include: { doctor: { include: { specialty: true, branch: true } } },
     })
 
     return NextResponse.json({
-      appointment: {
-        id: appointment.id,
-        code: appointment.code,
-        doctor: doctorDisplayName(doctor.name, doctor.credentials),
-        specialty: appointment.specialty,
-        location: appointment.location,
-        date: appointment.date,
-        timeSlot: appointment.timeSlot,
-        status: appointment.status,
-        meetingUrl: appointment.meetingUrl,
-        createdAt: appointment.createdAt.toISOString(),
-      },
+      appointment: mapAppointment(appointment),
     })
   } catch (error) {
     console.error(error)

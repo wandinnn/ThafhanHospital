@@ -12,9 +12,17 @@ export function bookingConfirmMessage(a: {
   location: string
   date: string
   timeSlot: string
+  forName?: string | null
+  forRelation?: string | null
 }) {
+  const forLine =
+    a.forName && a.forRelation && a.forRelation !== 'Diri sendiri'
+      ? `\nUntuk: ${a.forName} (${a.forRelation})`
+      : a.forName
+        ? `\nUntuk: ${a.forName}`
+        : ''
   return `Halo ThafhanHospital, saya ingin konfirmasi janji:
-Kode: ${a.code}
+Kode: ${a.code}${forLine}
 Dokter: ${a.doctor}
 Lokasi: ${a.location}
 Tanggal: ${a.date}

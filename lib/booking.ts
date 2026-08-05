@@ -11,6 +11,9 @@ export interface StoredAppointment {
   timeSlot: string
   createdAt: string
   meetingUrl?: string
+  forName?: string | null
+  forRelation?: string | null
+  familyMemberId?: string | null
 }
 
 export function doctorDisplayName(doctor: Doctor) {
