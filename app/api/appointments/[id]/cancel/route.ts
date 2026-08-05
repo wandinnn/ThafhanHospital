@@ -19,6 +19,16 @@ export async function PATCH(
     return NextResponse.json({ error: 'Janji tidak ditemukan' }, { status: 404 })
   }
 
+  if (appointment.status === 'CANCELLED') {
+    return NextResponse.json({
+      appointment: {
+        id: appointment.id,
+        code: appointment.code,
+        status: appointment.status,
+      },
+    })
+  }
+
   const updated = await prisma.appointment.update({
     where: { id: appointment.id },
     data: { status: 'CANCELLED' },

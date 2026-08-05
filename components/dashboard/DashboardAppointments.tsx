@@ -17,6 +17,8 @@ export default function DashboardAppointments() {
   const router = useRouter()
   const [appointments, setAppointments] = useState<ApiAppointment[]>([])
   const [loading, setLoading] = useState(true)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [cancelError, setCancelError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -52,6 +54,29 @@ export default function DashboardAppointments() {
     }
   }, [router])
 
+  const cancelAppointment = async (id?: string) => {
+    if (!id) return
+    if (!window.confirm('Batalkan janji temu ini?')) return
+
+    setCancelError('')
+    setCancellingId(id)
+    try {
+      const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'PATCH' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setCancelError(data.error || 'Gagal membatalkan janji')
+        return
+      }
+      setAppointments((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, status: 'CANCELLED' } : item))
+      )
+    } catch {
+      setCancelError('Tidak dapat terhubung ke server')
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
   if (loading) {
     return (
       <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -80,8 +105,9 @@ export default function DashboardAppointments() {
     )
   }
 
-  const latest = appointments[0]
-  const activeCount = appointments.filter((a) => a.status !== 'CANCELLED').length
+  const active = appointments.filter((a) => a.status !== 'CANCELLED')
+  const latest = active[0] ?? appointments[0]
+  const isLatestCancelled = latest.status === 'CANCELLED'
   const reminderWa = buildWaUrl(bookingReminderMessage(latest))
   const teleHref = latest.meetingUrl
     ? `/teleconsultation/1?meeting=${encodeURIComponent(latest.meetingUrl)}&code=${encodeURIComponent(latest.code)}`
@@ -94,34 +120,64 @@ export default function DashboardAppointments() {
           <Calendar size={18} className="text-blue-900" />
           <h3 className="font-bold text-slate-900">Janji Temu Anda</h3>
         </div>
-        <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-          {activeCount || appointments.length} tersimpan
+        <span
+          className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+            active.length > 0
+              ? 'text-emerald-700 bg-emerald-50'
+              : 'text-slate-600 bg-slate-100'
+          }`}
+        >
+          {active.length} aktif
         </span>
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-4 flex items-start gap-2">
-        <Bell size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
-        <div className="flex-1">
-          <p className="text-xs text-amber-900 leading-relaxed mb-2">
-            <strong>Pengingat:</strong> Siapkan KTP/asuransi dan datang 15 menit sebelum{' '}
-            <strong>{latest.date}</strong> pukul <strong>{latest.timeSlot.split(' - ')[0]}</strong>.
-          </p>
-          <a
-            href={reminderWa}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"
-          >
-            <MessageCircle size={12} /> Kirim pengingat via WA
-          </a>
+      {!isLatestCancelled ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-4 flex items-start gap-2">
+          <Bell size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-xs text-amber-900 leading-relaxed mb-2">
+              <strong>Pengingat:</strong> Siapkan KTP/asuransi dan datang 15 menit sebelum{' '}
+              <strong>{latest.date}</strong> pukul <strong>{latest.timeSlot.split(' - ')[0]}</strong>.
+            </p>
+            <a
+              href={reminderWa}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"
+            >
+              <MessageCircle size={12} /> Kirim pengingat via WA
+            </a>
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4 mb-4">
-        <p className="text-[10px] font-black uppercase tracking-widest text-blue-900/50 mb-1">
-          Kode Booking
-        </p>
-        <p className="text-lg font-black text-blue-900 tracking-wide mb-3">{latest.code}</p>
+      {cancelError ? <p className="text-xs text-rose-600 mb-3">{cancelError}</p> : null}
+
+      <div
+        className={`rounded-xl border p-4 mb-4 ${
+          isLatestCancelled
+            ? 'border-slate-200 bg-slate-50'
+            : 'border-blue-100 bg-blue-50/60'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-blue-900/50 mb-1">
+              Kode Booking
+            </p>
+            <p className="text-lg font-black text-blue-900 tracking-wide">{latest.code}</p>
+          </div>
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full ${
+              isLatestCancelled
+                ? 'bg-slate-200 text-slate-600'
+                : 'bg-emerald-100 text-emerald-700'
+            }`}
+          >
+            {latest.status || 'CONFIRMED'}
+          </span>
+        </div>
+
         <ul className="space-y-2 text-sm text-slate-700">
           <li className="flex items-start gap-2">
             <User size={14} className="mt-0.5 text-blue-900 flex-shrink-0" />
@@ -141,35 +197,69 @@ export default function DashboardAppointments() {
           </li>
         </ul>
 
-        {latest.meetingUrl ? (
-          <div className="mt-4 pt-3 border-t border-blue-100 flex flex-wrap gap-3">
-            <a
-              href={latest.meetingUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900"
+        <div className="mt-4 pt-3 border-t border-blue-100/80 flex flex-wrap gap-3">
+          {!isLatestCancelled && latest.id ? (
+            <button
+              type="button"
+              onClick={() => cancelAppointment(latest.id)}
+              disabled={cancellingId === latest.id}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 disabled:opacity-50"
             >
-              <Video size={13} /> Buka ruang telekonsultasi
-            </a>
-            <Link href={teleHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600">
-              Ruang tunggu UI
-            </Link>
-          </div>
-        ) : null}
+              {cancellingId === latest.id ? 'Membatalkan...' : 'Batalkan janji'}
+            </button>
+          ) : null}
+
+          {!isLatestCancelled && latest.meetingUrl ? (
+            <>
+              <a
+                href={latest.meetingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900"
+              >
+                <Video size={13} /> Buka ruang telekonsultasi
+              </a>
+              <Link href={teleHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600">
+                Ruang tunggu UI
+              </Link>
+            </>
+          ) : null}
+        </div>
       </div>
 
       {appointments.length > 1 && (
         <div className="space-y-2 mb-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Sebelumnya</p>
-          {appointments.slice(1, 4).map((item) => (
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Semua janji</p>
+          {appointments.slice(0, 5).map((item) => (
             <div
               key={`${item.code}-${item.createdAt}`}
-              className="flex items-center justify-between text-xs text-slate-600 border-b border-slate-100 pb-2"
+              className="flex items-center justify-between gap-3 text-xs text-slate-600 border-b border-slate-100 pb-2"
             >
-              <span className="font-semibold text-slate-800">{item.code}</span>
-              <span>
-                {item.date} · {item.timeSlot}
-              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-800">{item.code}</p>
+                <p>
+                  {item.date} · {item.timeSlot}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span
+                  className={`font-bold ${
+                    item.status === 'CANCELLED' ? 'text-slate-400' : 'text-emerald-600'
+                  }`}
+                >
+                  {item.status || 'CONFIRMED'}
+                </span>
+                {item.status !== 'CANCELLED' && item.id ? (
+                  <button
+                    type="button"
+                    onClick={() => cancelAppointment(item.id)}
+                    disabled={cancellingId === item.id}
+                    className="font-bold text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                  >
+                    {cancellingId === item.id ? '...' : 'Batal'}
+                  </button>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
