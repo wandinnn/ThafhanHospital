@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client'
 const prisma = new PrismaClient()
 
 async function main() {
-  const [doctors, patients, branches, appointments, orders, specialties] =
+  const [doctors, patients, branches, appointments, orders, specialties, bloodStocks] =
     await Promise.all([
       prisma.doctor.count(),
       prisma.patient.count(),
@@ -11,6 +11,7 @@ async function main() {
       prisma.appointment.count(),
       prisma.serviceOrder.count(),
       prisma.specialty.count(),
+      prisma.bloodStock.count(),
     ])
 
   const demo = await prisma.patient.findUnique({
@@ -26,8 +27,16 @@ async function main() {
   console.log(
     JSON.stringify(
       {
-        ok: doctors >= 1 && patients >= 1 && branches === 3,
-        counts: { doctors, patients, branches, appointments, orders, specialties },
+        ok: doctors >= 1 && patients >= 1 && branches === 3 && bloodStocks === 24,
+        counts: {
+          doctors,
+          patients,
+          branches,
+          appointments,
+          orders,
+          specialties,
+          bloodStocks,
+        },
         demoPatient: demo,
         doctor: diva
           ? {

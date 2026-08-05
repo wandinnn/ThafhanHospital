@@ -33,11 +33,12 @@ model Session {
 }
 
 model Branch {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  city      String
-  doctors   Doctor[]
-  createdAt DateTime @default(now())
+  id          String       @id @default(cuid())
+  name        String       @unique
+  city        String
+  doctors     Doctor[]
+  bloodStocks BloodStock[]
+  createdAt   DateTime     @default(now())
 }
 
 model Specialty {
@@ -124,4 +125,16 @@ model ServiceOrder {
   note         String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model BloodStock {
+  id         String   @id @default(cuid())
+  bloodType  String
+  units      Int      @default(0)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  @@unique([branchId, bloodType])
 }

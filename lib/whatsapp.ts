@@ -76,3 +76,21 @@ export function buildMeetingUrl(bookingCode: string) {
   const room = `ThafhanHospital-${bookingCode.replace(/[^a-zA-Z0-9]/g, '')}`
   return `https://meet.jit.si/${room}`
 }
+
+export function donorRegisterMessage(branch?: string) {
+  return `Halo ThafhanHospital, saya ingin daftar donor darah.
+Nama:
+Usia:
+Golongan darah:
+Cabang pilihan: ${branch || '(Jakarta / Cikarang / Bandung)'}
+Tanggal tersedia:
+Catatan:`
+}
+
+export function bloodNeedMessage(bloodType: string, branch: string) {
+  return `Halo ThafhanHospital, saya membutuhkan informasi / permintaan darah.
+Golongan: ${bloodType}
+Cabang: ${branch}
+Keperluan:
+Kontak:`
+}

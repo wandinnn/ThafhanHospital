@@ -36,9 +36,25 @@ const TIME_BLOCKS = [
   { start: '16:00', end: '17:00', label: '16:00 - 17:00' },
 ] as const
 
+const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
+
+/** Seed units per blood type — varies slightly by branch for demo realism */
+const STOCK_TEMPLATE: Record<(typeof BLOOD_TYPES)[number], number[]> = {
+  'A+': [12, 9, 11],
+  'A-': [4, 3, 5],
+  'B+': [10, 8, 7],
+  'B-': [2, 1, 3],
+  'AB+': [6, 5, 4],
+  'AB-': [3, 2, 4],
+  'O+': [14, 11, 13],
+  'O-': [2, 1, 2],
+}
+
 async function main() {
   await prisma.preVisit.deleteMany()
   await prisma.appointment.deleteMany()
+  await prisma.serviceOrder.deleteMany()
+  await prisma.bloodStock.deleteMany()
   await prisma.scheduleSlot.deleteMany()
   await prisma.session.deleteMany()
   await prisma.doctor.deleteMany()
@@ -52,6 +68,20 @@ async function main() {
 
   for (const name of SPECIALTIES) {
     await prisma.specialty.create({ data: { name } })
+  }
+
+  const allBranches = await prisma.branch.findMany({ orderBy: { name: 'asc' } })
+  for (let branchIndex = 0; branchIndex < allBranches.length; branchIndex++) {
+    const branch = allBranches[branchIndex]
+    for (const bloodType of BLOOD_TYPES) {
+      await prisma.bloodStock.create({
+        data: {
+          branchId: branch.id,
+          bloodType,
+          units: STOCK_TEMPLATE[bloodType][branchIndex] ?? 0,
+        },
+      })
+    }
   }
 
   const bandung = await prisma.branch.findUniqueOrThrow({
@@ -105,8 +135,8 @@ async function main() {
     },
   })
 
-  console.log('Seed OK: 3 cabang, specialties, 1 dokter (Diva), 1 pasien demo')
-  console.log('Login demo: naufal@pasien.com / naufal123')
+  console.log('Seed OK: 3 cabang, blood stock, specialties, 1 dokter (Diva), 1 pasien demo')
+  console.log('Login: naufal@pasien.com / naufal123')
 }
 
 main()
