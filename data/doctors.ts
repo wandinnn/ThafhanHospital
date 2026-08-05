@@ -22,7 +22,7 @@ export const SPECIALTIES = [
  * Spesialisasi lain sengaja kosong — diisi nanti.
  */
 export const DOCTORS_BY_SPECIALTY: Record<string, string[]> = {
-  'Dokter Umum': ['dr. Diva Nur Aulia, S.Ked'],
+  'Dokter Umum': ['dr. Diva Nur Aulia'],
   'Kandungan dan Kebidanan': [],
   'Ortopedi (Tulang dan Traumatologi)': [],
   Kardiologi: [],
@@ -40,7 +40,7 @@ export const doctorsData: Doctor[] = [
   {
     id: 1,
     name: 'dr. Diva Nur Aulia',
-    credentials: 'S.Ked',
+    credentials: '',
     specialty: 'Dokter Umum',
     hospital: HOSPITAL_BRANCHES[2],
     rating: 5.0,

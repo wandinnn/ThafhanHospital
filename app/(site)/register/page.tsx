@@ -3,7 +3,8 @@
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Activity, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import BrandLogo from '@/components/branding/BrandLogo'
 import { loginHref, safeNextPath } from '@/lib/redirect'
 
 export default function RegisterPage() {
@@ -50,9 +51,10 @@ export default function RegisterPage() {
       <div className="max-w-md w-full mx-auto px-4 py-12">
         <div className="bg-white border border-slate-100 rounded-2xl p-8 shadow-sm">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-9 h-9 bg-blue-900 rounded-lg flex items-center justify-center">
-              <Activity size={18} className="text-white" />
-            </div>
+            <BrandLogo
+              size={42}
+              className="rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-100"
+            />
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-blue-900/60">
                 Portal Pasien

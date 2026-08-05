@@ -267,9 +267,11 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-blue-900 leading-tight">
-                {doctor.name},
+                {doctor.name}
               </h3>
-              <p className="text-sm text-blue-700 font-semibold">{doctor.credentials}</p>
+              {doctor.credentials ? (
+                <p className="text-sm text-blue-700 font-semibold">{doctor.credentials}</p>
+              ) : null}
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <Star size={13} className="text-amber-400 fill-amber-400" />

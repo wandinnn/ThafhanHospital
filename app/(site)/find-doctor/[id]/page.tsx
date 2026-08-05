@@ -72,7 +72,9 @@ export default function DoctorDetailPage({ params }: PageProps) {
               <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-1">
                 {doctor.name}
               </h1>
-              <p className="text-teal-100 font-semibold mb-4">{doctor.credentials}</p>
+              {doctor.credentials ? (
+                <p className="text-teal-100 font-semibold mb-4">{doctor.credentials}</p>
+              ) : null}
 
               <div className="flex flex-wrap items-center gap-3 text-sm text-white/85 mb-6">
                 <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1">

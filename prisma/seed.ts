@@ -95,7 +95,7 @@ async function main() {
     data: {
       legacyId: 1,
       name: 'dr. Diva Nur Aulia',
-      credentials: 'S.Ked',
+      credentials: '',
       experience: '1 Tahun',
       photo: '/doctors/diva-nur-aulia.png',
       avatarColor: 'from-teal-400 to-teal-600',

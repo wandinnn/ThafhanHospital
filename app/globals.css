@@ -74,6 +74,45 @@ body {
   animation: riskPulse 1.5s ease-in-out infinite;
 }
 
+/* Hero logo: transparent asset with subtle floating motion */
+@keyframes heroBrandFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(1deg);
+  }
+}
+
+@keyframes heroBrandHalo {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.08);
+  }
+}
+
+.hero-brand-logo {
+  animation: heroBrandFloat 5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.hero-brand-halo {
+  background: radial-gradient(circle, rgba(94, 234, 212, 0.38) 0%, rgba(45, 212, 191, 0.12) 48%, transparent 72%);
+  filter: blur(16px);
+  animation: heroBrandHalo 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-brand-logo,
+  .hero-brand-halo {
+    animation: none;
+  }
+}
+
 /* Input focus ring */
 input:focus, select:focus, textarea:focus {
   outline: none;

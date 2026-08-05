@@ -13,9 +13,9 @@ import {
   ChevronRight,
   Menu,
   X,
-  Activity,
   Calendar,
 } from 'lucide-react'
+import BrandLogo from '@/components/branding/BrandLogo'
 import { BRAND, WHATSAPP_URL } from '@/lib/constants'
 import {
   informasiMenuData,
@@ -166,9 +166,11 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-4 lg:px-8">
           <div className="flex items-center justify-between h-16 gap-3">
             <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="w-8 h-8 bg-blue-900 rounded-lg flex items-center justify-center">
-                <Activity size={18} className="text-white" strokeWidth={2.5} />
-              </div>
+              <BrandLogo
+                size={38}
+                priority
+                className="rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-100"
+              />
               <span className="text-xl font-black text-blue-900 tracking-tight">
                 Thafhan<span className="text-teal-500">Hospital</span>
               </span>

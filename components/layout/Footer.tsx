@@ -7,11 +7,42 @@ import {
   Instagram,
   Facebook,
   Youtube,
-  Activity,
   ArrowRight,
+  Microscope,
+  GraduationCap,
+  HeartPulse,
+  Globe2,
 } from 'lucide-react'
+import BrandLogo from '@/components/branding/BrandLogo'
 import { BRAND, SOCIAL, WHATSAPP_URL } from '@/lib/constants'
 import { footerColumns } from '@/data/navigation'
+
+const affiliates = [
+  {
+    name: 'Thafhan Medical Research Center',
+    icon: Microscope,
+    iconClass: 'bg-blue-100 text-blue-700',
+    textClass: 'text-blue-800',
+  },
+  {
+    name: 'Thafhan Education Group',
+    icon: GraduationCap,
+    iconClass: 'bg-violet-100 text-violet-700',
+    textClass: 'text-violet-800',
+  },
+  {
+    name: 'Thafhan Wellness Foundation',
+    icon: HeartPulse,
+    iconClass: 'bg-emerald-100 text-emerald-700',
+    textClass: 'text-emerald-800',
+  },
+  {
+    name: 'Thafhan Global Partners',
+    icon: Globe2,
+    iconClass: 'bg-amber-100 text-amber-700',
+    textClass: 'text-amber-800',
+  },
+] as const
 
 export default function Footer() {
   return (
@@ -22,22 +53,24 @@ export default function Footer() {
             Afiliasi & Jaringan Korporasi
           </p>
           <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
-            {[
-              'Thafhan Medical Research Center',
-              'Thafhan Education Group',
-              'Thafhan Wellness Foundation',
-              'Thafhan Global Partners',
-            ].map((logo) => (
+            {affiliates.map((affiliate) => {
+              const Icon = affiliate.icon
+              return (
               <div
-                key={logo}
-                className="flex items-center gap-2 opacity-40 hover:opacity-70 transition-opacity"
+                key={affiliate.name}
+                className="flex items-center gap-2.5 opacity-75 hover:opacity-100 transition-all hover:-translate-y-0.5"
               >
-                <div className="w-8 h-8 bg-slate-800 rounded-md flex items-center justify-center">
-                  <Activity size={16} className="text-white" />
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm ${affiliate.iconClass}`}
+                >
+                  <Icon size={17} strokeWidth={2.2} />
                 </div>
-                <span className="text-sm font-bold text-slate-800 tracking-tight">{logo}</span>
+                <span className={`text-sm font-bold tracking-tight ${affiliate.textClass}`}>
+                  {affiliate.name}
+                </span>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       </div>
@@ -47,9 +80,10 @@ export default function Footer() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
             <div className="lg:col-span-1">
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center">
-                  <Activity size={20} className="text-white" strokeWidth={2.5} />
-                </div>
+                <BrandLogo
+                  size={42}
+                  className="rounded-xl bg-white/95 p-0.5 shadow-lg ring-1 ring-white/20"
+                />
                 <span className="text-lg font-black tracking-tight">
                   Thafhan<span className="text-teal-400">Hospital</span>
                 </span>

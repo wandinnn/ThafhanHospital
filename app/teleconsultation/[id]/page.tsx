@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react'
 import {
-  Activity,
   AlertTriangle,
   Mic,
   MicOff,
@@ -13,6 +12,7 @@ import {
   Send,
   User,
 } from 'lucide-react'
+import BrandLogo from '@/components/branding/BrandLogo'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type ConsultationStage = 'waiting_room' | 'live_video'
@@ -28,7 +28,7 @@ interface PageProps {
 }
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
-const DOCTOR_NAME = 'dr. Diva Nur Aulia, S.Ked'
+const DOCTOR_NAME = 'dr. Diva Nur Aulia'
 const DOCTOR_SPECIALTY = 'Dokter Umum'
 
 const INITIAL_CHAT: ChatMessage[] = [
@@ -202,7 +202,7 @@ export default function TeleconsultationPage({ params }: PageProps) {
       {/* ─── Header bar ───────────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Activity size={18} className="text-teal-400" />
+          <BrandLogo size={30} className="rounded-lg bg-white/95 p-0.5" />
           <span className="text-sm font-black">ThafhanHospital Telekonsultasi</span>
         </div>
         <span className="text-xs font-mono text-slate-400">Sesi #{params.id}</span>

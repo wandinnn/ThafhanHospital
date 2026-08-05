@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import AdvancedHealthCalculator from '@/components/widgets/AdvancedHealthCalculator'
 import {
@@ -171,7 +172,7 @@ export default function HomePage() {
 
       {/* ── HERO ── */}
       <section
-        className="min-h-[580px] relative w-full flex items-center bg-cover bg-center"
+        className="min-h-[580px] relative w-full flex items-center bg-cover bg-center overflow-hidden"
         style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #0c4a6e 40%, #134e4a 100%)' }}
       >
         <div className="bg-black/40 absolute inset-0" />
@@ -204,11 +205,12 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Floating Search Widget */}
-          <form
-            onSubmit={onSearchSubmit}
-            className="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full border border-slate-100"
-          >
+          <div className="relative">
+            {/* Floating Search Widget */}
+            <form
+              onSubmit={onSearchSubmit}
+              className="bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full border border-slate-100"
+            >
             <h3 className="text-sm font-bold text-slate-800 mb-4">Temukan Layanan Anda</h3>
             <div className="flex gap-2 mb-4">
               {(['Semua', 'Dokter', 'Lokasi'] as SearchCategory[]).map((cat) => (
@@ -267,7 +269,22 @@ export default function HomePage() {
             >
               Cari Sekarang <ArrowRight size={15} />
             </button>
-          </form>
+            </form>
+
+            <div className="pointer-events-none absolute left-[calc(28rem+5rem)] top-1/2 hidden w-[320px] -translate-y-1/2 md:block">
+              <div className="hero-brand-logo relative w-full opacity-[0.46]">
+                <div className="hero-brand-halo absolute inset-[8%] rounded-full" aria-hidden="true" />
+                <Image
+                  src="/branding/thafhan-logo.png"
+                  alt="Logo ThafhanHospital"
+                  width={400}
+                  height={455}
+                  priority
+                  className="relative z-10 w-full h-auto object-contain drop-shadow-[0_24px_42px_rgba(0,0,0,0.22)]"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -17,7 +17,7 @@ export interface StoredAppointment {
 }
 
 export function doctorDisplayName(doctor: Doctor) {
-  return `${doctor.name}, ${doctor.credentials}`
+  return doctor.credentials ? `${doctor.name}, ${doctor.credentials}` : doctor.name
 }
 
 export function buildAppointmentHref(doctor: Doctor) {

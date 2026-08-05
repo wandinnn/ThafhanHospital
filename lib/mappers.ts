@@ -33,5 +33,5 @@ export function mapDoctor(doctor: DoctorWithRelations) {
 }
 
 export function doctorDisplayName(name: string, credentials: string) {
-  return `${name}, ${credentials}`
+  return credentials ? `${name}, ${credentials}` : name
 }
