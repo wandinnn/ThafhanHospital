@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ChevronRight,
   User,
@@ -9,43 +10,43 @@ import {
   Activity,
   FileText,
   CreditCard,
-  Download,
-  Loader2,
-  CheckCircle2,
-  X,
   TrendingUp,
 } from 'lucide-react'
 import DashboardNav from '@/components/layout/DashboardNav'
 import HealthRecordsLab from '@/components/dashboard/HealthRecordsLab'
-import { MOCK_PATIENT } from '@/data/patient'
+import DemoDataBanner from '@/components/dashboard/DemoDataBanner'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type TabKey = 'ringkasan' | 'vital' | 'dokumen' | 'transaksi'
 
-interface VisitRecord {
-  id: number
-  date: string
-  clinic: string
+type PatientMe = {
+  name: string
+  mrId: string
+  bloodType: string | null
+  birthDate: string | null
+  initials: string
+}
+
+type AppointmentRow = {
+  id: string
+  code: string
   doctor: string
-  diagnosis: string
-  hasLabResult: boolean
-}
-
-interface TransactionRecord {
-  id: number
+  specialty: string
+  location: string
   date: string
-  description: string
-  amount: string
-  status: 'Lunas' | 'Pending'
+  timeSlot: string
+  status: string
+  forName?: string | null
 }
 
-interface Toast {
-  id: number
-  message: string
+type OrderRow = {
+  id: string
+  code: string
+  items: { id: number; name: string; price: number }[]
+  totalAmount: number
+  status: string
+  createdAt: string
 }
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const PATIENT = MOCK_PATIENT
 
 const TAB_ITEMS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'ringkasan', label: 'Ringkasan Medis', icon: <User size={15} /> },
@@ -54,57 +55,53 @@ const TAB_ITEMS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'transaksi', label: 'Riwayat Transaksi', icon: <CreditCard size={15} /> },
 ]
 
-// Blood Pressure dataset (systolic/diastolic)
+// Demo vital datasets (ilustrasi)
 const BP_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun']
 const SYSTOLIC = [120, 122, 135, 128, 118, 121]
 const DIASTOLIC = [78, 80, 88, 82, 76, 79]
-
-// Glucose & Cholesterol dataset
 const GLUCOSE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun']
 const GLUCOSE_VALUES = [95, 102, 110, 98, 92, 96]
 const CHOLESTEROL_VALUES = [180, 195, 210, 188, 175, 182]
 
-const VISIT_RECORDS: VisitRecord[] = [
-  {
-    id: 1,
-    date: '14 Mei 2026',
-    clinic: 'Dokter Umum',
-    doctor: 'dr. Diva Nur Aulia, S.Ked',
-    diagnosis: 'Kontrol keluhan umum / follow-up',
-    hasLabResult: true,
-  },
-  {
-    id: 2,
-    date: '2 April 2026',
-    clinic: 'Dokter Umum',
-    doctor: 'dr. Diva Nur Aulia, S.Ked',
-    diagnosis: 'Konsultasi gejala ringan',
-    hasLabResult: true,
-  },
-  {
-    id: 3,
-    date: '20 Februari 2026',
-    clinic: 'Dokter Umum',
-    doctor: 'dr. Diva Nur Aulia, S.Ked',
-    diagnosis: 'Evaluasi pasca rawat jalan',
-    hasLabResult: false,
-  },
-  {
-    id: 4,
-    date: '8 Januari 2026',
-    clinic: 'Dokter Umum',
-    doctor: 'dr. Diva Nur Aulia, S.Ked',
-    diagnosis: 'Medical Check Up Tahunan',
-    hasLabResult: true,
-  },
-]
+function formatIdr(n: number) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(n)
+}
 
-const TRANSACTIONS: TransactionRecord[] = [
-  { id: 1, date: '14 Mei 2026', description: 'Konsultasi Kardiologi + Lab Panel', amount: 'Rp1.250.000', status: 'Lunas' },
-  { id: 2, date: '2 April 2026', description: 'Kontrol Fungsi Ginjal + Obat', amount: 'Rp685.000', status: 'Lunas' },
-  { id: 3, date: '20 Februari 2026', description: 'Konsultasi Ortopedi', amount: 'Rp450.000', status: 'Lunas' },
-  { id: 4, date: '8 Januari 2026', description: 'Advanced Premium MCU Executive', amount: 'Rp12.500.000', status: 'Lunas' },
-]
+function formatOrderDate(iso: string) {
+  try {
+    return new Date(iso).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  } catch {
+    return iso
+  }
+}
+
+function orderStatusLabel(status: string) {
+  if (status === 'DONE') return 'Selesai'
+  if (status === 'CONFIRMED') return 'Dikonfirmasi'
+  if (status === 'SCHEDULED') return 'Terjadwal'
+  if (status === 'CANCELLED') return 'Dibatalkan'
+  return 'Diajukan'
+}
+
+function orderStatusTone(status: string) {
+  if (status === 'DONE') return 'bg-emerald-50 text-emerald-700'
+  if (status === 'CANCELLED') return 'bg-slate-100 text-slate-600'
+  if (status === 'CONFIRMED' || status === 'SCHEDULED') return 'bg-blue-50 text-blue-800'
+  return 'bg-amber-50 text-amber-700'
+}
+
+function appointmentStatusTone(status: string) {
+  if (status === 'CANCELLED') return 'bg-slate-100 text-slate-600'
+  return 'bg-emerald-50 text-emerald-700'
+}
 
 // ─── SVG Line Chart Sub-Component (Blood Pressure) ────────────────────────────
 function BloodPressureChart() {
@@ -312,78 +309,88 @@ function GlucoseCholesterolChart() {
   )
 }
 
-// ─── Toast Notification ────────────────────────────────────────────────────
-function ToastNotification({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: number) => void }) {
-  return (
-    <div className="fixed top-20 right-4 z-[100] flex flex-col gap-2">
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className="bg-emerald-600 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-fadeIn"
-        >
-          <CheckCircle2 size={15} />
-          {t.message}
-          <button onClick={() => onRemove(t.id)} className="ml-2 opacity-70 hover:opacity-100">
-            <X size={13} />
-          </button>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 // ─── Main Page Component ───────────────────────────────────────────────────────
 export default function HealthRecordsPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState<TabKey>('ringkasan')
-  const [downloadingId, setDownloadingId] = useState<number | null>(null)
-  const [toasts, setToasts] = useState<Toast[]>([])
+  const [patient, setPatient] = useState<PatientMe | null>(null)
+  const [appointments, setAppointments] = useState<AppointmentRow[]>([])
+  const [orders, setOrders] = useState<OrderRow[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const removeToast = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
-  }, [])
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const meRes = await fetch('/api/auth/me')
+        if (meRes.status === 401) {
+          router.push('/login')
+          return
+        }
+        if (meRes.ok) {
+          const meData = await meRes.json()
+          if (!cancelled) setPatient(meData.patient)
+        }
 
-  const handleDownload = (record: VisitRecord) => {
-    if (downloadingId !== null) return
-    setDownloadingId(record.id)
+        const [apptRes, orderRes] = await Promise.all([
+          fetch('/api/appointments'),
+          fetch('/api/orders'),
+        ])
+        if (apptRes.ok) {
+          const data = await apptRes.json()
+          if (!cancelled) setAppointments(data.appointments ?? [])
+        }
+        if (orderRes.ok) {
+          const data = await orderRes.json()
+          if (!cancelled) setOrders(data.orders ?? [])
+        }
+      } catch {
+        // ignore
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
-    setTimeout(() => {
-      setDownloadingId(null)
-      const toastId = Date.now()
-      setToasts((prev) => [
-        ...prev,
-        { id: toastId, message: `Laporan lab tanggal ${record.date} berhasil diunduh` },
-      ])
-      setTimeout(() => removeToast(toastId), 3500)
-    }, 1500)
+  const visitCount = appointments.filter((a) => a.status !== 'CANCELLED').length
+
+  if (loading || !patient) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-sm text-slate-400">Memuat rekam medis...</p>
+      </div>
+    )
   }
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <ToastNotification toasts={toasts} onRemove={removeToast} />
-
-      {/* ─── Breadcrumb ─────────────────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
           <p className="text-xs text-slate-400 flex items-center gap-1 mb-2">
-            <Link href="/" className="hover:text-blue-900">Beranda</Link>
+            <Link href="/" className="hover:text-blue-900">
+              Beranda
+            </Link>
             <ChevronRight size={12} />
-            <Link href="/dashboard" className="hover:text-blue-900">Portal Pasien</Link>
+            <Link href="/dashboard" className="hover:text-blue-900">
+              Portal Pasien
+            </Link>
             <ChevronRight size={12} />
             <span className="text-slate-700 font-medium">Rekam Medis Elektronik</span>
           </p>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-4">Rekam Medis Elektronik Saya</h1>
+          <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-4">
+            Rekam Medis Elektronik Saya
+          </h1>
           <DashboardNav />
         </div>
       </div>
 
-      {/* ─── Dashboard Shell ───────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto py-12 px-4 lg:px-8">
-
-        {/* ─── Left Navigation Pane (3 cols) ─────────────────────────────── */}
         <aside className="lg:col-span-3">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden sticky top-24">
-
-            {/* Digital Insurance ID Card */}
             <div className="bg-gradient-to-br from-blue-900 to-blue-700 text-white p-5 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-28 h-28 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
               <div className="relative z-10">
@@ -393,35 +400,33 @@ export default function HealthRecordsPage() {
                   </span>
                   <Droplet size={16} className="text-red-300" />
                 </div>
-
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center font-black text-sm flex-shrink-0">
-                    {PATIENT.initials}
+                    {patient.initials}
                   </div>
                   <div>
-                    <p className="font-bold text-sm leading-tight">{PATIENT.name}</p>
-                    <p className="text-xs text-blue-200">{PATIENT.birthDate}</p>
+                    <p className="font-bold text-sm leading-tight">{patient.name}</p>
+                    <p className="text-xs text-blue-200">{patient.birthDate || 'Tanggal lahir belum diisi'}</p>
                   </div>
                 </div>
-
                 <div className="flex items-center justify-between border-t border-white/20 pt-3">
                   <div>
                     <p className="text-xs text-blue-200">No. Rekam Medis</p>
-                    <p className="text-sm font-mono font-bold">{PATIENT.mrId}</p>
+                    <p className="text-sm font-mono font-bold">{patient.mrId}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-xs text-blue-200">Gol. Darah</p>
-                    <p className="text-lg font-black text-red-300">{PATIENT.bloodType}</p>
+                    <p className="text-lg font-black text-red-300">{patient.bloodType || '—'}</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Tab Links */}
             <nav className="p-3">
               {TAB_ITEMS.map((tab) => (
                 <button
                   key={tab.key}
+                  type="button"
                   onClick={() => setActiveTab(tab.key)}
                   className={`w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all mb-1 ${
                     activeTab === tab.key
@@ -437,140 +442,197 @@ export default function HealthRecordsPage() {
           </div>
         </aside>
 
-        {/* ─── Right Main Content Deck (9 cols) ──────────────────────────── */}
         <main className="lg:col-span-9">
-
-          {/* ── TAB: Ringkasan Medis ── */}
           {activeTab === 'ringkasan' && (
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {[
-                  { label: 'Total Kunjungan', value: VISIT_RECORDS.length.toString(), icon: <User size={18} className="text-blue-900" />, sub: 'Sepanjang 2026' },
-                  { label: 'Tekanan Darah Terkini', value: '121/79', icon: <Activity size={18} className="text-emerald-600" />, sub: 'mmHg - Normal' },
-                  { label: 'Gula Darah Terkini', value: '96', icon: <TrendingUp size={18} className="text-blue-900" />, sub: 'mg/dL - Normal' },
+                  {
+                    label: 'Total Kunjungan',
+                    value: String(visitCount),
+                    icon: <User size={18} className="text-blue-900" />,
+                    sub: 'Janji aktif / terkonfirmasi',
+                  },
+                  {
+                    label: 'Tekanan Darah Terkini',
+                    value: '121/79',
+                    icon: <Activity size={18} className="text-emerald-600" />,
+                    sub: 'Ilustrasi — mmHg',
+                  },
+                  {
+                    label: 'Gula Darah Terkini',
+                    value: '96',
+                    icon: <TrendingUp size={18} className="text-blue-900" />,
+                    sub: 'Ilustrasi — mg/dL',
+                  },
                 ].map((card) => (
                   <div key={card.label} className="bg-white rounded-2xl border border-slate-100 shadow-card p-5">
                     <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center mb-3">
                       {card.icon}
                     </div>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{card.label}</p>
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
+                      {card.label}
+                    </p>
                     <p className="text-2xl font-black text-slate-900">{card.value}</p>
                     <p className="text-xs text-slate-400 mt-0.5">{card.sub}</p>
                   </div>
                 ))}
               </div>
 
-              {/* Riwayat Kunjungan Table */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden">
-                <div className="p-5 border-b border-slate-100">
-                  <h3 className="font-black text-slate-900">Riwayat Kunjungan & Dokumen Hasil Laboratorium</h3>
+                <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-black text-slate-900">Riwayat Kunjungan</h3>
+                    <p className="text-xs text-slate-400 mt-1">Dari janji temu akun Anda</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('dokumen')}
+                    className="text-xs font-bold text-teal-700 hover:text-teal-800 whitespace-nowrap"
+                  >
+                    Dokumen lab →
+                  </button>
                 </div>
+                {appointments.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-slate-400">
+                    Belum ada janji. Buat janji dari{' '}
+                    <Link href="/appointments/new" className="font-semibold text-teal-700">
+                      sini
+                    </Link>
+                    .
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-slate-50 text-left text-xs font-black uppercase tracking-widest text-slate-500">
+                          <th className="px-5 py-3">Tanggal</th>
+                          <th className="px-5 py-3">Spesialis</th>
+                          <th className="px-5 py-3">Dokter</th>
+                          <th className="px-5 py-3">Untuk</th>
+                          <th className="px-5 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {appointments.map((record) => (
+                          <tr
+                            key={record.id}
+                            className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors"
+                          >
+                            <td className="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">
+                              {record.date}
+                              <span className="block text-xs font-normal text-slate-400">
+                                {record.timeSlot}
+                              </span>
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">{record.specialty}</td>
+                            <td className="px-5 py-4 text-slate-600">{record.doctor}</td>
+                            <td className="px-5 py-4 text-slate-600">
+                              {record.forName || patient.name}
+                            </td>
+                            <td className="px-5 py-4">
+                              <span
+                                className={`text-xs font-bold px-2.5 py-1 rounded-full ${appointmentStatusTone(record.status)}`}
+                              >
+                                {record.status}
+                              </span>
+                              <span className="block text-[10px] text-slate-400 mt-1 font-mono">
+                                {record.code}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'vital' && (
+            <div className="space-y-6 animate-fadeIn">
+              <DemoDataBanner />
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6">
+                <h3 className="font-black text-slate-900 mb-1">
+                  Grafik Pemantauan Vital Sign - 6 Bulan Terakhir
+                </h3>
+                <p className="text-xs text-slate-400 mb-5">
+                  Tekanan Darah (Sistolik / Diastolik) — data contoh
+                </p>
+                <BloodPressureChart />
+              </div>
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6">
+                <h3 className="font-black text-slate-900 mb-1">Kadar Gula Darah & Kolesterol</h3>
+                <p className="text-xs text-slate-400 mb-5">
+                  Hasil pemeriksaan laboratorium berkala — data contoh
+                </p>
+                <GlucoseCholesterolChart />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'dokumen' && <HealthRecordsLab />}
+
+          {activeTab === 'transaksi' && (
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden animate-fadeIn">
+              <div className="p-5 border-b border-slate-100">
+                <h3 className="font-black text-slate-900">Riwayat Transaksi</h3>
+                <p className="text-xs text-slate-400 mt-1">Dari pesanan layanan (MCU / paket)</p>
+              </div>
+              {orders.length === 0 ? (
+                <div className="p-8 text-center text-sm text-slate-400">
+                  Belum ada pesanan.{' '}
+                  <Link href="/services" className="font-semibold text-teal-700">
+                    Lihat layanan
+                  </Link>
+                </div>
+              ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-slate-50 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                        <th className="px-5 py-3">Tanggal Kunjungan</th>
-                        <th className="px-5 py-3">Poliklinik/Spesialis</th>
-                        <th className="px-5 py-3">Dokter Penanggung Jawab</th>
-                        <th className="px-5 py-3">Diagnosa Utama</th>
-                        <th className="px-5 py-3">Hasil Tes Lab</th>
+                        <th className="px-5 py-3">Tanggal</th>
+                        <th className="px-5 py-3">Deskripsi</th>
+                        <th className="px-5 py-3">Jumlah</th>
+                        <th className="px-5 py-3">Status</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {VISIT_RECORDS.map((record) => (
-                        <tr key={record.id} className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors">
-                          <td className="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">{record.date}</td>
-                          <td className="px-5 py-4 text-slate-600">{record.clinic}</td>
-                          <td className="px-5 py-4 text-slate-600">{record.doctor}</td>
-                          <td className="px-5 py-4 text-slate-600">{record.diagnosis}</td>
+                      {orders.map((tx) => (
+                        <tr
+                          key={tx.id}
+                          className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors"
+                        >
+                          <td className="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">
+                            {formatOrderDate(tx.createdAt)}
+                          </td>
+                          <td className="px-5 py-4 text-slate-600">
+                            <span className="font-mono text-xs text-slate-400">{tx.code}</span>
+                            <span className="block">
+                              {tx.items.map((i) => i.name).join(', ') || 'Pesanan layanan'}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 font-bold text-blue-900 whitespace-nowrap">
+                            {formatIdr(tx.totalAmount)}
+                          </td>
                           <td className="px-5 py-4">
-                            {record.hasLabResult ? (
-                              <button
-                                onClick={() => handleDownload(record)}
-                                disabled={downloadingId === record.id}
-                                className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all whitespace-nowrap ${
-                                  downloadingId === record.id
-                                    ? 'bg-slate-100 text-slate-400 cursor-wait'
-                                    : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                }`}
-                              >
-                                {downloadingId === record.id ? (
-                                  <Loader2 size={12} className="animate-spin" />
-                                ) : (
-                                  <Download size={12} />
-                                )}
-                                {downloadingId === record.id ? 'Mengunduh...' : 'Unduh PDF Laboratorium'}
-                              </button>
-                            ) : (
-                              <span className="text-xs text-slate-300">—</span>
-                            )}
+                            <span
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full ${orderStatusTone(tx.status)}`}
+                            >
+                              {orderStatusLabel(tx.status)}
+                            </span>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── TAB: Tren Tanda Vital ── */}
-          {activeTab === 'vital' && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6">
-                <h3 className="font-black text-slate-900 mb-1">Grafik Pemantauan Vital Sign - 6 Bulan Terakhir</h3>
-                <p className="text-xs text-slate-400 mb-5">Tekanan Darah (Sistolik / Diastolik)</p>
-                <BloodPressureChart />
-              </div>
-
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6">
-                <h3 className="font-black text-slate-900 mb-1">Kadar Gula Darah & Kolesterol</h3>
-                <p className="text-xs text-slate-400 mb-5">Hasil pemeriksaan laboratorium berkala</p>
-                <GlucoseCholesterolChart />
-              </div>
-            </div>
-          )}
-
-          {/* ── TAB: Dokumen Lab & Radiologi ── */}
-          {activeTab === 'dokumen' && <HealthRecordsLab />}
-
-          {/* ── TAB: Riwayat Transaksi ── */}
-          {activeTab === 'transaksi' && (
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden animate-fadeIn">
-              <div className="p-5 border-b border-slate-100">
-                <h3 className="font-black text-slate-900">Riwayat Transaksi</h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-slate-50 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                      <th className="px-5 py-3">Tanggal</th>
-                      <th className="px-5 py-3">Deskripsi</th>
-                      <th className="px-5 py-3">Jumlah</th>
-                      <th className="px-5 py-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {TRANSACTIONS.map((tx) => (
-                      <tr key={tx.id} className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors">
-                        <td className="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">{tx.date}</td>
-                        <td className="px-5 py-4 text-slate-600">{tx.description}</td>
-                        <td className="px-5 py-4 font-bold text-blue-900 whitespace-nowrap">{tx.amount}</td>
-                        <td className="px-5 py-4">
-                          <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">
-                            {tx.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              )}
             </div>
           )}
         </main>
       </div>
-
     </div>
   )
 }

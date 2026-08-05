@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ChevronRight,
   User,
@@ -16,11 +17,18 @@ import {
   Droplet,
 } from 'lucide-react'
 import DashboardNav from '@/components/layout/DashboardNav'
-import { MOCK_PATIENT } from '@/data/patient'
+import DemoDataBanner from '@/components/dashboard/DemoDataBanner'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type TabKey = 'ringkasan' | 'wellness' | 'dokumen' | 'transaksi'
 type CardioRiskTier = 'Low' | 'Moderate' | 'High'
+
+type PatientMe = {
+  name: string
+  mrId: string
+  bloodType: string | null
+  initials: string
+}
 
 interface VitalsHistoryNode {
   id: string
@@ -39,7 +47,7 @@ interface PredictiveOutcome {
   preventiveActionItems: string[]
 }
 
-// ─── Mock Data: 6-Month Vitals History ────────────────────────────────────────
+// ─── Demo Data: 6-Month Vitals History (ilustrasi) ────────────────────────────
 const VITALS_HISTORY: VitalsHistoryNode[] = [
   { id: 'v1', date: 'Jan', sysBP: 118, diaBP: 76, weightKg: 72.0, cholesterolMg: 178, bloodSugarMg: 92 },
   { id: 'v2', date: 'Feb', sysBP: 121, diaBP: 78, weightKg: 72.4, cholesterolMg: 182, bloodSugarMg: 95 },
@@ -55,8 +63,6 @@ const TAB_ITEMS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'dokumen', label: 'Dokumen Lab & Radiologi', icon: <FileText size={15} /> },
   { key: 'transaksi', label: 'Riwayat Transaksi', icon: <CreditCard size={15} /> },
 ]
-
-const PATIENT = MOCK_PATIENT
 
 // ─── Predictive Wellness Scoring Algorithm ────────────────────────────────────
 function computePredictiveOutcome(history: VitalsHistoryNode[]): PredictiveOutcome {
@@ -203,8 +209,36 @@ function DualBarChart({ data }: { data: VitalsHistoryNode[] }) {
 
 // ─── Main Page Component ───────────────────────────────────────────────────────
 export default function WellnessDashboardPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState<TabKey>('wellness')
   const [history] = useState<VitalsHistoryNode[]>(VITALS_HISTORY)
+  const [patient, setPatient] = useState<PatientMe | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const res = await fetch('/api/auth/me')
+        if (res.status === 401) {
+          router.push('/login')
+          return
+        }
+        if (res.ok) {
+          const data = await res.json()
+          if (!cancelled) setPatient(data.patient)
+        }
+      } catch {
+        if (!cancelled) router.push('/login')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   const outcome: PredictiveOutcome = useMemo(() => computePredictiveOutcome(history), [history])
   const scoreColors = getScoreColorClasses(outcome.wellnessScore)
@@ -213,20 +247,28 @@ export default function WellnessDashboardPage() {
   const last = history[history.length - 1]
   const first = history[0]
   const bpTrendUp = last.sysBP > first.sysBP
-
-  // Predictive 30-day forecast message
   const showHypertensionWarning = last.sysBP >= 120 && last.sysBP < 140 && bpTrendUp
+
+  if (loading || !patient) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-sm text-slate-400">Memuat wellness...</p>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
-
-      {/* ─── Breadcrumb ─────────────────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
           <p className="text-xs text-slate-400 flex items-center gap-1 mb-2">
-            <Link href="/" className="hover:text-blue-900">Beranda</Link>
+            <Link href="/" className="hover:text-blue-900">
+              Beranda
+            </Link>
             <ChevronRight size={12} />
-            <Link href="/dashboard" className="hover:text-blue-900">Portal Pasien</Link>
+            <Link href="/dashboard" className="hover:text-blue-900">
+              Portal Pasien
+            </Link>
             <ChevronRight size={12} />
             <span className="text-slate-700 font-medium">Wellness Dashboard</span>
           </p>
@@ -237,14 +279,9 @@ export default function WellnessDashboardPage() {
         </div>
       </div>
 
-      {/* ─── Dashboard Shell ───────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto py-12 px-4 lg:px-8">
-
-        {/* ─── Left Navigation Pane (3 cols) ─────────────────────────────── */}
         <aside className="lg:col-span-3">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden sticky top-24">
-
-            {/* Digital ID Card */}
             <div className="bg-gradient-to-br from-blue-900 to-blue-700 text-white p-5 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-28 h-28 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
               <div className="relative z-10">
@@ -256,27 +293,27 @@ export default function WellnessDashboardPage() {
                 </div>
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center font-black text-sm flex-shrink-0">
-                    {PATIENT.initials}
+                    {patient.initials}
                   </div>
                   <div>
-                    <p className="font-bold text-sm leading-tight">{PATIENT.name}</p>
-                    <p className="text-xs text-blue-200">No. RM: {PATIENT.mrId}</p>
+                    <p className="font-bold text-sm leading-tight">{patient.name}</p>
+                    <p className="text-xs text-blue-200">No. RM: {patient.mrId}</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between border-t border-white/20 pt-3">
                   <div>
                     <p className="text-xs text-blue-200">Gol. Darah</p>
-                    <p className="text-lg font-black text-red-300">{PATIENT.bloodType}</p>
+                    <p className="text-lg font-black text-red-300">{patient.bloodType || '—'}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-blue-200">Wellness Score</p>
                     <p className={`text-lg font-black ${scoreColors.text}`}>{outcome.wellnessScore}%</p>
+                    <p className="text-[10px] text-blue-200/80">ilustrasi</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Tab Links */}
             <nav className="p-3">
               {TAB_ITEMS.map((tab) => (
                 <Link
@@ -297,10 +334,12 @@ export default function WellnessDashboardPage() {
           </div>
         </aside>
 
-        {/* ─── Right Main Content (9 cols) ───────────────────────────────── */}
         <main className="lg:col-span-9 space-y-6">
+          <DemoDataBanner>
+            Skor wellness dan grafik di bawah memakai data contoh untuk demo prediksi, bukan pengukuran
+            klinik Anda.
+          </DemoDataBanner>
 
-          {/* ─── Predictive Output Widget ───────────────────────────────── */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6 md:p-8">
             <div className="flex items-center gap-2 mb-6">
               <Sparkles size={18} className="text-blue-900" />
@@ -308,8 +347,6 @@ export default function WellnessDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-
-              {/* Left: Circular Score */}
               <div className="md:col-span-4 flex flex-col items-center">
                 <div
                   className={`w-36 h-36 rounded-full border-8 flex flex-col justify-center items-center font-black ${scoreColors.ring} ${scoreColors.bg}`}
@@ -317,23 +354,24 @@ export default function WellnessDashboardPage() {
                   <span className={`text-4xl ${scoreColors.text}`}>{outcome.wellnessScore}%</span>
                   <span className="text-xs font-bold text-slate-400 mt-1">Thafhan Wellness Score</span>
                 </div>
-                <span className={`mt-4 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border ${riskInfo.color}`}>
+                <span
+                  className={`mt-4 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border ${riskInfo.color}`}
+                >
                   {riskInfo.label} Kardiovaskular
                 </span>
               </div>
 
-              {/* Right: Predictive Threat Items */}
               <div className="md:col-span-8 space-y-4">
                 {showHypertensionWarning && (
                   <div className="bg-amber-50 border-l-4 border-amber-500 rounded-r-xl p-4 flex items-start gap-3">
                     <AlertTriangle size={18} className="text-amber-600 flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-black text-amber-800 mb-1">
-                        PREDIKSI KLINIS 30 HARI KEDEPAN
+                        PREDIKSI KLINIS 30 HARI KEDEPAN (ILUSTRASI)
                       </p>
                       <p className="text-sm text-amber-700">
-                        Risiko Hipertensi Stadium 1 Meningkat 15% berdasarkan tren tekanan darah
-                        6 bulan terakhir.
+                        Risiko Hipertensi Stadium 1 Meningkat 15% berdasarkan tren tekanan darah 6
+                        bulan terakhir (data contoh).
                       </p>
                     </div>
                   </div>
@@ -363,7 +401,6 @@ export default function WellnessDashboardPage() {
                   </div>
                 </div>
 
-                {/* Recommendation Feed */}
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Lightbulb size={15} className="text-emerald-700" />
@@ -384,13 +421,12 @@ export default function WellnessDashboardPage() {
             </div>
           </div>
 
-          {/* ─── Chart Cards Grid ──────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-            {/* Chart Card A: Blood Pressure */}
             <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-5">
               <h3 className="text-sm font-black text-slate-900 mb-1">Tren Tekanan Darah Terpantau</h3>
-              <p className="text-xs text-slate-400 mb-4">Sistolik (navy) vs Diastolik (amber) — mmHg</p>
+              <p className="text-xs text-slate-400 mb-4">
+                Sistolik (navy) vs Diastolik (amber) — mmHg · contoh
+              </p>
               <DualBarChart data={history} />
               <div className="flex items-center gap-4 mt-3">
                 <span className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -404,17 +440,19 @@ export default function WellnessDashboardPage() {
               </div>
             </div>
 
-            {/* Chart Card B: Weight Fluctuation */}
             <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-5">
-              <h3 className="text-sm font-black text-slate-900 mb-1">Fluktuasi Berat Badan &amp; Massa Tubuh</h3>
-              <p className="text-xs text-slate-400 mb-4">Berat badan bulanan — kg</p>
+              <h3 className="text-sm font-black text-slate-900 mb-1">
+                Fluktuasi Berat Badan &amp; Massa Tubuh
+              </h3>
+              <p className="text-xs text-slate-400 mb-4">Berat badan bulanan — kg · contoh</p>
               <MicroBarChart data={history} valueKey="weightKg" color="bg-teal-500" unit="kg" />
             </div>
 
-            {/* Chart Card C: Metabolism */}
             <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-5">
-              <h3 className="text-sm font-black text-slate-900 mb-1">Metabolisme: Gula Darah &amp; Kolesterol</h3>
-              <p className="text-xs text-slate-400 mb-4">Nilai laboratorium terkini</p>
+              <h3 className="text-sm font-black text-slate-900 mb-1">
+                Metabolisme: Gula Darah &amp; Kolesterol
+              </h3>
+              <p className="text-xs text-slate-400 mb-4">Nilai laboratorium contoh</p>
               <div className="space-y-4">
                 {[
                   { label: 'Gula Darah Puasa', value: last.bloodSugarMg, max: 140, unit: 'mg/dL', safe: 100 },
@@ -426,7 +464,9 @@ export default function WellnessDashboardPage() {
                     <div key={row.label}>
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="text-xs font-semibold text-slate-600">{row.label}</span>
-                        <span className={`text-xs font-black ${isHigh ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        <span
+                          className={`text-xs font-black ${isHigh ? 'text-amber-600' : 'text-emerald-600'}`}
+                        >
                           {row.value} {row.unit}
                         </span>
                       </div>
@@ -447,7 +487,6 @@ export default function WellnessDashboardPage() {
           </div>
         </main>
       </div>
-
     </div>
   )
 }
