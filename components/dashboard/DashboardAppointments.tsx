@@ -5,7 +5,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Bell, Calendar, Clock, MapPin, MessageCircle, User, Video } from 'lucide-react'
 import { readStoredAppointments, type StoredAppointment } from '@/lib/booking'
-import { bookingReminderMessage, buildWaUrl } from '@/lib/whatsapp'
+import {
+  bookingCancelMessage,
+  bookingReminderMessage,
+  buildWaUrl,
+} from '@/lib/whatsapp'
 
 type ApiAppointment = StoredAppointment & {
   id?: string
@@ -19,6 +23,7 @@ export default function DashboardAppointments() {
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelError, setCancelError] = useState('')
+  const [cancelWaUrl, setCancelWaUrl] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -54,8 +59,16 @@ export default function DashboardAppointments() {
     }
   }, [router])
 
+  const openCancelWa = (item: ApiAppointment) => {
+    const url = buildWaUrl(bookingCancelMessage(item))
+    setCancelWaUrl(url)
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
   const cancelAppointment = async (id?: string) => {
     if (!id) return
+    const target = appointments.find((a) => a.id === id)
+    if (!target) return
     if (!window.confirm('Batalkan janji temu ini?')) return
 
     setCancelError('')
@@ -70,6 +83,12 @@ export default function DashboardAppointments() {
       setAppointments((prev) =>
         prev.map((item) => (item.id === id ? { ...item, status: 'CANCELLED' } : item))
       )
+
+      if (window.confirm('Janji dibatalkan. Kirim konfirmasi pembatalan ke WhatsApp RS sekarang?')) {
+        openCancelWa(target)
+      } else {
+        setCancelWaUrl(buildWaUrl(bookingCancelMessage(target)))
+      }
     } catch {
       setCancelError('Tidak dapat terhubung ke server')
     } finally {
@@ -112,6 +131,7 @@ export default function DashboardAppointments() {
   const teleHref = latest.meetingUrl
     ? `/teleconsultation/1?meeting=${encodeURIComponent(latest.meetingUrl)}&code=${encodeURIComponent(latest.code)}`
     : '/teleconsultation/1'
+  const latestCancelWa = cancelWaUrl || buildWaUrl(bookingCancelMessage(latest))
 
   return (
     <div className="bg-white border border-slate-100 rounded-2xl p-6">
@@ -149,7 +169,21 @@ export default function DashboardAppointments() {
             </a>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 mb-4">
+          <p className="text-xs text-slate-600 mb-2">
+            Janji ini sudah dibatalkan. Beritahu RS via WhatsApp agar jadwal dilepas.
+          </p>
+          <a
+            href={latestCancelWa}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"
+          >
+            <MessageCircle size={12} /> Konfirmasi pembatalan via WA
+          </a>
+        </div>
+      )}
 
       {cancelError ? <p className="text-xs text-rose-600 mb-3">{cancelError}</p> : null}
 
@@ -209,6 +243,17 @@ export default function DashboardAppointments() {
             </button>
           ) : null}
 
+          {isLatestCancelled ? (
+            <a
+              href={latestCancelWa}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700"
+            >
+              <MessageCircle size={13} /> WA pembatalan ke RS
+            </a>
+          ) : null}
+
           {!isLatestCancelled && latest.meetingUrl ? (
             <>
               <a
@@ -258,7 +303,16 @@ export default function DashboardAppointments() {
                   >
                     {cancellingId === item.id ? '...' : 'Batal'}
                   </button>
-                ) : null}
+                ) : (
+                  <a
+                    href={buildWaUrl(bookingCancelMessage(item))}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold text-emerald-700"
+                  >
+                    WA
+                  </a>
+                )}
               </div>
             </div>
           ))}

@@ -21,6 +21,23 @@ Tanggal: ${a.date}
 Waktu: ${a.timeSlot}`
 }
 
+export function bookingCancelMessage(a: {
+  code: string
+  doctor: string
+  location: string
+  date: string
+  timeSlot: string
+}) {
+  return `Halo ThafhanHospital, saya ingin membatalkan janji temu:
+Kode: ${a.code}
+Dokter: ${a.doctor}
+Lokasi: ${a.location}
+Tanggal: ${a.date}
+Waktu: ${a.timeSlot}
+
+Mohon konfirmasi pembatalan. Terima kasih.`
+}
+
 export function bookingReminderMessage(a: {
   code: string
   doctor: string
