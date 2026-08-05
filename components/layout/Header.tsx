@@ -171,7 +171,7 @@ export default function Header() {
                 priority
                 className="rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-100"
               />
-              <span className="text-xl font-black text-blue-900 tracking-tight">
+              <span className="brand-wordmark text-xl text-blue-900">
                 Thafhan<span className="text-teal-500">Hospital</span>
               </span>
             </Link>

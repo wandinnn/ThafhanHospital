@@ -1,12 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   MessageCircle,
   Phone,
-  Instagram,
-  Facebook,
-  Youtube,
   ArrowRight,
   Microscope,
   GraduationCap,
@@ -41,6 +39,29 @@ const affiliates = [
     icon: Globe2,
     iconClass: 'bg-amber-100 text-amber-700',
     textClass: 'text-amber-800',
+  },
+] as const
+
+const socialLinks = [
+  {
+    name: 'WhatsApp',
+    href: WHATSAPP_URL,
+    image: '/social/whatsapp.png',
+  },
+  {
+    name: 'Instagram',
+    href: SOCIAL.instagram,
+    image: '/social/instagram.png',
+  },
+  {
+    name: 'Facebook',
+    href: SOCIAL.facebook,
+    image: '/social/facebook.png',
+  },
+  {
+    name: 'YouTube',
+    href: SOCIAL.youtube,
+    image: '/social/youtube.png',
   },
 ] as const
 
@@ -84,7 +105,7 @@ export default function Footer() {
                   size={42}
                   className="rounded-xl bg-white/95 p-0.5 shadow-lg ring-1 ring-white/20"
                 />
-                <span className="text-lg font-black tracking-tight">
+                <span className="brand-wordmark text-lg">
                   Thafhan<span className="text-teal-400">Hospital</span>
                 </span>
               </div>
@@ -129,46 +150,24 @@ export default function Footer() {
                 Ayo Terhubung dengan Kami
               </h4>
               <div className="flex flex-col space-y-3">
-                <a
-                  href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
-                >
-                  <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <MessageCircle size={15} className="text-white" />
-                  </div>
-                  WhatsApp
-                </a>
-                <a
-                  href={SOCIAL.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
-                >
-                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Instagram size={15} className="text-white" />
-                  </div>
-                  Instagram
-                </a>
-                <a
-                  href={SOCIAL.facebook}
-                  className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
-                >
-                  <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Facebook size={15} className="text-white" />
-                  </div>
-                  Facebook
-                </a>
-                <a
-                  href={SOCIAL.youtube}
-                  className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
-                >
-                  <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Youtube size={15} className="text-white" />
-                  </div>
-                  YouTube
-                </a>
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 text-sm text-blue-200 hover:text-white transition-colors"
+                  >
+                    <Image
+                      src={social.image}
+                      alt={`Logo ${social.name}`}
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 flex-shrink-0 rounded-lg bg-white object-contain shadow-sm"
+                    />
+                    {social.name}
+                  </a>
+                ))}
               </div>
             </div>
           </div>

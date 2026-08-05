@@ -11,7 +11,7 @@ export const WHATSAPP_URL =
 export const SOCIAL = {
   instagram: 'https://www.instagram.com/naufalthfn/',
   facebook: '#',
-  youtube: '#',
+  youtube: 'https://www.youtube.com/@naufalthafhan3493',
 } as const
 
 export const HOSPITAL_BRANCHES = [

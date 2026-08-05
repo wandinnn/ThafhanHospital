@@ -15,6 +15,13 @@ body {
   color: #0F172A;
 }
 
+.brand-wordmark {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
 /* Custom scrollbar for horizontal sliders */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
