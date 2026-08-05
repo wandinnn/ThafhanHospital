@@ -306,7 +306,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
             </div>
 
             <div className="flex items-start gap-3">
-              <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Estimasi</span>
+              <span className="text-xs font-semibold text-slate-400 w-20 flex-shrink-0 pt-0.5">Est. Biaya</span>
               <div className="h-px w-px bg-slate-200 self-stretch" />
               <span className="text-xs text-blue-900 font-bold">{consult.rangeText}</span>
             </div>
