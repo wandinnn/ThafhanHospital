@@ -13,6 +13,8 @@ import DashboardNav from '@/components/layout/DashboardNav'
 import DashboardAppointments from '@/components/dashboard/DashboardAppointments'
 import DashboardPreVisit from '@/components/dashboard/DashboardPreVisit'
 import DashboardOrders from '@/components/dashboard/DashboardOrders'
+import DashboardVisitChecklist from '@/components/dashboard/DashboardVisitChecklist'
+import DashboardBloodAlert from '@/components/dashboard/DashboardBloodAlert'
 import { DASHBOARD_NAV } from '@/data/patient'
 
 type PatientMe = {
@@ -135,6 +137,9 @@ export default function DashboardPage() {
           </Link>
         </div>
 
+        <DashboardVisitChecklist />
+        <DashboardBloodAlert />
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
           <DashboardAppointments />
           <DashboardPreVisit />
@@ -150,7 +155,7 @@ export default function DashboardPage() {
             {[
               { href: '/find-doctor', label: 'Cari Dokter' },
               { href: '/visit-prep', label: 'Persiapan Kunjungan' },
-              { href: '/pre-visit', label: 'Pre-Visit Form' },
+              { href: '/blood-bank', label: 'Bank Darah' },
               { href: '/hospitals', label: 'Cabang RS' },
             ].map((item) => (
               <Link

@@ -69,6 +69,13 @@ export default function BloodBankPage() {
   const updatedLabel = current?.stocks[0]?.updatedAt
     ? new Date(current.stocks[0].updatedAt).toLocaleString('id-ID')
     : null
+  const criticalHere = (current?.stocks ?? []).filter(
+    (s) => s.status === 'Kritis' || s.status === 'Terbatas'
+  )
+  const kritisTypes = criticalHere
+    .filter((s) => s.status === 'Kritis')
+    .map((s) => s.bloodType)
+    .join(', ')
 
   return (
     <InfoPageShell
@@ -100,6 +107,31 @@ export default function BloodBankPage() {
           <p className="text-xs text-slate-400">Terakhir diperbarui: {updatedLabel}</p>
         ) : null}
       </div>
+
+      {!loading && !error && criticalHere.length > 0 ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="text-rose-600 flex-shrink-0 mt-0.5" size={18} />
+            <div>
+              <p className="text-sm font-bold text-rose-950 mb-1">
+                Alert stok {kritisTypes ? `kritis: ${kritisTypes}` : 'terbatas'}
+              </p>
+              <p className="text-xs text-rose-800/80">
+                {criticalHere.length} golongan di {selectedBranch} perlu perhatian. Donor dapat
+                mendaftar via WhatsApp.
+              </p>
+            </div>
+          </div>
+          <a
+            href={donorWa}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-full flex-shrink-0"
+          >
+            <MessageCircle size={13} /> Daftar donor sekarang
+          </a>
+        </div>
+      ) : null}
 
       {loading ? (
         <p className="text-sm text-slate-400 mb-10">Memuat stok darah...</p>
